@@ -2,6 +2,14 @@
 
 > 原始样本：`curl -sSO http://kx.btqyb.top/install/install_panel.sh` 得到的其实是一个 83KB 的 ELF 加密外壳；解密后是 1733 行的「企业版宝塔」重打包安装脚本。本套件把卡密校验与厂商云端控制面全部去掉，改为本地授权/镜像服务；完整逆向细节见 [REPORT.md](REPORT.md)。
 
+## 一键安装（和原命令同款，root 下执行）
+
+```bash
+if [ -f /usr/bin/curl ];then curl -sSO https://raw.githubusercontent.com/exclocat412/panel-reverse-local/main/install_panel.sh;else wget -O install_panel.sh https://raw.githubusercontent.com/exclocat412/panel-reverse-local/main/install_panel.sh;fi;chmod +x install_panel.sh && ./install_panel.sh
+```
+
+引导脚本会自动下载 release 套件 `panel-local-kit.tar.gz` 到 `/opt/panel-local`，启动本地授权/镜像服务 `127.0.0.1:18080`，再执行本地化安装器。可自定义：`PANEL_KIT_DIR=/opt/panel-local LOCAL_MIRROR_PORT=18080 ./install_panel.sh -y`。
+
 ## 一分钟使用（目标 Linux，root）
 
 ```bash

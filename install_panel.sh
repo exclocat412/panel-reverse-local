@@ -1,0 +1,95 @@
+#!/bin/bash
+# =====================================================================
+# 本地化宝塔安装器 — 一键引导脚本（替代 kx.btqyb.top 那条命令）
+# 流程：下载本地化套件 release -> 解压到 /opt/panel-local
+#       -> 启动本地授权/镜像服务 127.0.0.1:18080 -> 执行 patched 安装器
+# 用法： ./install_panel.sh  [-y] [其它原安装器参数]
+# =====================================================================
+set -u
+
+KIT_DIR="${PANEL_KIT_DIR:-/opt/panel-local}"
+KIT_VERSION="${PANEL_KIT_VERSION:-v1.0}"
+KIT_URL="${PANEL_KIT_URL:-https://github.com/exclocat412/panel-reverse-local/releases/download/${KIT_VERSION}/panel-local-kit.tar.gz}"
+PORT="${LOCAL_MIRROR_PORT:-18080}"
+LOCAL_MIRROR="${LOCAL_MIRROR:-http://127.0.0.1:${PORT}}"
+
+if [ "$(id -u)" != "0" ]; then
+    echo "请使用 root 权限执行本脚本。" >&2
+    exit 1
+fi
+
+# ---------- 基础工具：curl / wget ----------
+if [ ! -f /usr/bin/curl ] && ! command -v curl >/dev/null 2>&1; then
+    echo "[0/3] 检测到缺少 curl，尝试安装..."
+    if command -v apt-get >/dev/null 2>&1; then
+        apt-get update -y >/dev/null 2>&1
+        DEBIAN_FRONTEND=noninteractive apt-get install -y curl wget >/dev/null 2>&1
+    elif command -v dnf >/dev/null 2>&1; then
+        dnf install -y curl wget >/dev/null 2>&1
+    elif command -v yum >/dev/null 2>&1; then
+        yum install -y curl wget >/dev/null 2>&1
+    fi
+fi
+if ! command -v curl >/dev/null 2>&1; then
+    echo "缺少 curl，且自动安装失败，请先手动安装 curl。" >&2
+    exit 1
+fi
+
+# ---------- 基础工具：python3（本地镜像服务需要） ----------
+if ! command -v python3 >/dev/null 2>&1; then
+    echo "[0/3] 检测到缺少 python3，尝试安装..."
+    if command -v apt-get >/dev/null 2>&1; then
+        apt-get update -y >/dev/null 2>&1
+        DEBIAN_FRONTEND=noninteractive apt-get install -y python3 >/dev/null 2>&1
+    elif command -v dnf >/dev/null 2>&1; then
+        dnf install -y python3 >/dev/null 2>&1
+    elif command -v yum >/dev/null 2>&1; then
+        yum install -y python3 >/dev/null 2>&1
+    fi
+fi
+if ! command -v python3 >/dev/null 2>&1; then
+    echo "缺少 python3，且自动安装失败，请先手动安装 python3。" >&2
+    exit 1
+fi
+
+# ---------- 1. 下载并解压本地化套件 ----------
+if [ ! -f "$KIT_DIR/local/server.py" ]; then
+    echo "[1/3] 下载本地化套件 (${KIT_VERSION}) ..."
+    TMP="$(mktemp /tmp/panel-local-kit.XXXXXX.tar.gz)"
+    if command -v curl >/dev/null 2>&1; then
+        curl -fL --retry 3 --connect-timeout 15 -o "$TMP" "$KIT_URL" || { echo "套件下载失败: $KIT_URL" >&2; rm -f "$TMP"; exit 1; }
+    else
+        wget -O "$TMP" "$KIT_URL" || { echo "套件下载失败: $KIT_URL" >&2; rm -f "$TMP"; exit 1; }
+    fi
+    echo "[2/3] 解压到 ${KIT_DIR} ..."
+    mkdir -p "$KIT_DIR"
+    tar xzf "$TMP" -C "$KIT_DIR" --strip-components=1 || { echo "解压失败" >&2; rm -f "$TMP"; exit 1; }
+    rm -f "$TMP"
+    chmod +x "$KIT_DIR/run_install.sh" "$KIT_DIR/patched/install_panel.local.sh" "$KIT_DIR/local/server.py" 2>/dev/null || true
+else
+    echo "[1/3] 检测到本地套件已存在: ${KIT_DIR}"
+fi
+
+# ---------- 2. 启动本地授权/镜像服务 ----------
+up() { curl -fsS -m 2 "$LOCAL_MIRROR/api/SetupCount" 2>/dev/null | grep -q '^ok$'; }
+
+if ! up; then
+    echo "[3/3] 启动本地授权/镜像服务 ${LOCAL_MIRROR} ..."
+    nohup python3 "$KIT_DIR/local/server.py" --port "$PORT" --root "$KIT_DIR/mirror/files" \
+        >/tmp/panel_local_mirror.log 2>&1 &
+    echo $! >/tmp/panel_local_mirror.pid
+    for _ in 1 2 3 4 5 6 7 8 9 10; do
+        sleep 0.5
+        up && break
+    done
+fi
+
+if ! up; then
+    echo "本地授权/镜像服务启动失败，日志: /tmp/panel_local_mirror.log" >&2
+    tail -20 /tmp/panel_local_mirror.log 2>/dev/null >&2
+    exit 1
+fi
+
+# ---------- 3. 执行本地化安装器 ----------
+export LOCAL_MIRROR
+exec bash "$KIT_DIR/run_install.sh" "$@"
