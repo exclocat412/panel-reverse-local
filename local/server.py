@@ -255,7 +255,7 @@ class Handler(BaseHTTPRequestHandler):
             return False
         try:
             self.send_response(resp.getcode())
-            for h in ("Content-Type", "Content-Length", "Content-Disposition", "File-size", "Cache-Control"):
+            for h in ("Content-Type", "Content-Length", "Content-Disposition", "File-size", "Content-md5", "Cache-Control"):
                 v = resp.headers.get(h)
                 if v:
                     self.send_header(h, v)

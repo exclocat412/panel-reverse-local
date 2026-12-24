@@ -48,11 +48,6 @@ def main():
             orig = data
             n = 0
             # 1) 指定文件的安全改动
-            if item.filename == "panel/BTPanel/templates/default/panel_error.html":
-                _o = '        <li style="list-style: none;">修复方案二：如上述尝试未能解除此错误，请截图此窗口到宝塔论坛发贴寻求帮助, 论坛地址：<a className="btlink" href="https://www.bt.cn/bbs" target="_blank">https://www.bt.cn/bbs</a>\n'.encode('utf-8')
-                _n = '        <li style="list-style: none;">修复方案二：如上述尝试未能解除此错误，请点击“复制错误信息”保存日志。\n'.encode('utf-8')
-                if _o in data:
-                    data = data.replace(_o, _n, 1); n += 1
             if item.filename == "panel/mod/project/node/nodeMod.py":
                 _a = b'            if node["app_key"] == "local" and node["api_key"] == "local":\n                node["address"] = public.getPanelAddr()\n'
                 _b = _a + b'                if not node.get("server_ip") or node.get("server_ip") in ("127.0.0.1", "localhost"):\n                    node["server_ip"] = public.GetLocalIp()\n'
@@ -108,6 +103,9 @@ def main():
             # 3) 官方 bt.cn / aapanel.com 全部指向本地
             data, k = official_re.subn(local_b, data)
             n += k
+            # 3a) 帮助/论坛链接保持宝塔官方地址（不显示本地镜像地址）
+            if b"http://panel-local:18080/bbs" in data:
+                data = data.replace(b"http://panel-local:18080/bbs", b"https://www.bt.cn/bbs")
             # 3b) public.py 里用裸主机名动态拼 URL 的入口也强制指向本地
             if item.filename == "panel/class/public.py":
                 anchor = b"def read_node_host():\n    default_map = {"

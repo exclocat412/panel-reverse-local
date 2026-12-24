@@ -252,3 +252,22 @@ open(p,'w',encoding='utf-8').write(s)
 PY
 /etc/init.d/bt restart
 ```
+
+## 常见问题：安装插件报 KeyError: 'content-md5'
+
+`panelPlugin.__download_plugin` 会校验厂商插件下载响应头里的 `Content-md5`（以及 `File-size`）。v2.7 的 `_proxy_vendor` 已补上 `Content-md5` 转发。
+
+同时把错误页/前端里的 `*/bbs` 链接恢复为宝塔官方地址 `https://www.bt.cn/bbs`（不再显示本地镜像地址）。
+
+已安装机器热更新：
+
+```bash
+curl -fsSL -o /opt/panel-local/local/server.py https://raw.githubusercontent.com/exclocat412/panel-reverse-local/main/local/server.py
+pkill -f '/opt/panel-local/local/server.py' 2>/dev/null
+nohup python3 /opt/panel-local/local/server.py --port 18080 --root /opt/panel-local/mirror/files >/tmp/panel_local_mirror.log 2>&1 &
+sleep 1
+grep -rIlE '(127\.0\.0\.1|panel-local):18080/bbs' /www/server/panel 2>/dev/null | while IFS= read -r f; do
+  sed -i -E 's#https?://(127\.0\.0\.1|panel-local):18080/bbs#https://www.bt.cn/bbs#g' "$f"
+done
+/etc/init.d/bt restart
+```
