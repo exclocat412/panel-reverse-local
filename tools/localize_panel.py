@@ -48,6 +48,11 @@ def main():
             orig = data
             n = 0
             # 1) 指定文件的安全改动
+            if item.filename == "panel/BTPanel/templates/default/panel_error.html":
+                _o = '        <li style="list-style: none;">修复方案二：如上述尝试未能解除此错误，请截图此窗口到宝塔论坛发贴寻求帮助, 论坛地址：<a className="btlink" href="https://www.bt.cn/bbs" target="_blank">https://www.bt.cn/bbs</a>\n'.encode('utf-8')
+                _n = '        <li style="list-style: none;">修复方案二：如上述尝试未能解除此错误，请点击“复制错误信息”保存日志。\n'.encode('utf-8')
+                if _o in data:
+                    data = data.replace(_o, _n, 1); n += 1
             if item.filename == "panel/mod/project/node/nodeMod.py":
                 _a = b'            if node["app_key"] == "local" and node["api_key"] == "local":\n                node["address"] = public.getPanelAddr()\n'
                 _b = _a + b'                if not node.get("server_ip") or node.get("server_ip") in ("127.0.0.1", "localhost"):\n                    node["server_ip"] = public.GetLocalIp()\n'

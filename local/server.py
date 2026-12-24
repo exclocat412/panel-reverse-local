@@ -360,7 +360,7 @@ class Handler(BaseHTTPRequestHandler):
                                 "/soft/", "/tools/", "/conf/", "/error/", "/patch/",
                                 "/rpm/", "/deb/", "/down/", "/wap/", "/lua/", "/vhost/"))
             or low in ("/net_test",)
-        )
+        ) and low not in ("/down/download_plugin", "/down/download_plugin_main")
         if cacheable:
             query = urllib.parse.urlsplit(raw).query
             got = self._fetch_upstream(path, query)

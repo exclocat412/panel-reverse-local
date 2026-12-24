@@ -229,3 +229,26 @@ PY
 ```
 
 `cat /www/server/panel/data/iplist.txt` 应为服务器公网 IP；若不对先修正该文件再重启。
+
+## 常见问题：安装插件报 `not in local mirror ... /down/download_plugin`
+
+v2.2 加入 `/down/` 下载前缀代理后，误把厂商插件下载接口 `/down/download_plugin`、`/down/download_plugin_main` 当成 download.bt.cn 静态资源代理；v2.6 已把这两个路径排除并优先走厂商下载代理。
+
+同时去掉了错误页面模板 `panel_error.html` 里的“宝塔论坛地址”链接（之前被本地化成了 127.0.0.1/panel-local 地址）。
+
+已安装机器热更新：
+
+```bash
+curl -fsSL -o /opt/panel-local/local/server.py https://raw.githubusercontent.com/exclocat412/panel-reverse-local/main/local/server.py
+pkill -f '/opt/panel-local/local/server.py' 2>/dev/null
+nohup python3 /opt/panel-local/local/server.py --port 18080 --root /opt/panel-local/mirror/files >/tmp/panel_local_mirror.log 2>&1 &
+sleep 1
+python3 - <<'PY'
+import re
+p='/www/server/panel/BTPanel/templates/default/panel_error.html'
+s=open(p,encoding='utf-8').read()
+s=re.sub(r'请截图此窗口到宝塔论坛发贴寻求帮助, 论坛地址：<a[^>]*>.*?</a>', '请点击“复制错误信息”保存日志。', s)
+open(p,'w',encoding='utf-8').write(s)
+PY
+/etc/init.d/bt restart
+```
