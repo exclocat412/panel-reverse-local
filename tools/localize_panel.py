@@ -48,6 +48,18 @@ def main():
             orig = data
             n = 0
             # 1) 指定文件的安全改动
+            if item.filename == "panel/mod/project/node/nodeMod.py":
+                _a = b'            if node["app_key"] == "local" and node["api_key"] == "local":\n                node["address"] = public.getPanelAddr()\n'
+                _b = _a + b'                if not node.get("server_ip") or node.get("server_ip") in ("127.0.0.1", "localhost"):\n                    node["server_ip"] = public.GetLocalIp()\n'
+                if _a in data:
+                    data = data.replace(_a, _b, 1); n += 1
+                _c = b'            i["is_local"] = (i["app_key"] == "local" and i["api_key"] == "local")\n'
+                _d = _c + b'            if i["is_local"] and (not i.get("server_ip") or i.get("server_ip") in ("127.0.0.1", "localhost")):\n                i["server_ip"] = public.GetLocalIp()\n'
+                if _c in data:
+                    data = data.replace(_c, _d, 1); n += 1
+            if item.filename == "panel/mod/project/node/dbutil/node_db.py":
+                if b'"server_ip": "127.0.0.1",' in data:
+                    data = data.replace(b'"server_ip": "127.0.0.1",', b'"server_ip": public.GetLocalIp(),', 1); n += 1
             if item.filename == "panel/class/config.py":
                 # 隐藏首页顶部/弹层里的专业版、到期时间、续费/升级提示
                 _cfg = data

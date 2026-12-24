@@ -203,3 +203,29 @@ PY
 ```
 
 浏览器 Ctrl+F5 强刷即可。
+
+## 常见问题：节点选择显示“本机节点（127.0.0.1）”
+
+官方 `node.sql` 把本机节点 server_ip 初始化成 127.0.0.1。v2.5 在 `nodeMod.py` 的 `get_node_list`/`get_all_node` 里对本地节点改用 `public.GetLocalIp()`（即 iplist.txt 里的公网 IP），并同步修改 `node_db.get_local_node` 兜底值。
+
+已安装机器热更新：
+
+```bash
+python3 - <<'PY'
+p='/www/server/panel/mod/project/node/nodeMod.py'
+s=open(p,encoding='utf-8').read()
+a='            if node["app_key"] == "local" and node["api_key"] == "local":\n                node["address"] = public.getPanelAddr()\n'
+b=a+'                if not node.get("server_ip") or node.get("server_ip") in ("127.0.0.1", "localhost"):\n                    node["server_ip"] = public.GetLocalIp()\n'
+if a in s and 'server_ip"] = public.GetLocalIp()' not in s: s=s.replace(a,b,1)
+c='            i["is_local"] = (i["app_key"] == "local" and i["api_key"] == "local")\n'
+d=c+'            if i["is_local"] and (not i.get("server_ip") or i.get("server_ip") in ("127.0.0.1", "localhost")):\n                i["server_ip"] = public.GetLocalIp()\n'
+if c in s and 'i["server_ip"] = public.GetLocalIp()' not in s: s=s.replace(c,d,1)
+open(p,'w',encoding='utf-8').write(s)
+p='/www/server/panel/mod/project/node/dbutil/node_db.py'
+s=open(p,encoding='utf-8').read().replace('"server_ip": "127.0.0.1",','"server_ip": public.GetLocalIp(),')
+open(p,'w',encoding='utf-8').write(s)
+PY
+/etc/init.d/bt restart
+```
+
+`cat /www/server/panel/data/iplist.txt` 应为服务器公网 IP；若不对先修正该文件再重启。
