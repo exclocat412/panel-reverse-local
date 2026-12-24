@@ -23,7 +23,7 @@ LOCAL_MIRROR_DEFAULT = "http://127.0.0.1:18080"
 def main():
     src = sys.argv[1] if len(sys.argv) > 1 else "extracted/install_panel.inner.sh"
     dst = sys.argv[2] if len(sys.argv) > 2 else "patched/install_panel.local.sh"
-    s = open(src, encoding="utf-8").read().replace("\r\n", "\n")
+    s = open(src, encoding="utf-8").read().replace("\r\n", "\n").replace("\x00", "")
 
     # 1) 顶部横幅 → 本地配置（SSL 保持开启：SET_SSL=true）
     start = s.index('echo -e "\\033[31m注意：脚本需要卡密才可以使用')
@@ -136,11 +136,18 @@ def main():
     )
     s = s.replace(unzip_line, hook, 1)
 
-    # 8) 结尾提示语
-    s = s.replace('echo -e "\\033[33m卡密已作废，如需再次使用请重新购买\\033[0m"', 'echo -e "\\033[32m[本地模式] 安装完成\\033[0m"')
-    s = s.replace('echo -e "\\033[31m企业版安装完毕，欢迎使用！ \\033[0m"', 'echo -e "\\033[31m本地化版安装完毕，欢迎使用！ \\033[0m"')
-    s = s.replace('echo -e "\\033[31m脚本绝不存在木马以及后门 \\033[0m"', 'echo -e "\\033[31m本地化版本：仅保留安装功能 \\033[0m"')
-    s = s.replace('echo -e "\\033[33m如有问题请与客服联系\\033[0m"', 'echo -e "\\033[31m本地化版本，无厂商客服支持\\033[0m"')
+    # 8) 结尾提示语：全部删掉（用户要求不显示）
+    for _line in (
+        'echo -e "\\033[31m企业版安装完毕，欢迎使用！ \\033[0m"',
+        'echo -e "\\033[33m如有问题请与客服联系\\033[0m"',
+        'echo -e "\\033[31m脚本绝不存在木马以及后门 \\033[0m"',
+        'echo -e "\\033[33m卡密已作废，如需再次使用请重新购买\\033[0m"',
+        'echo -e "\\033[31m官网:https://www.btqyb.top/ \\033[0m"',
+        'echo -e "\\033[31m官网:${LOCAL_MIRROR}/ \\033[0m"',
+    ):
+        s = s.replace(_line, "")
+    s = re.sub(r'(?:[ \t]*\n|[ \t]*echo -e " "[ \t]*\n)+\Z', '\n', s)
+
 
     # 9) 残留检查：授权相关一律不得存在
     for kw in ("卡密", "授权", "SetupCount", "Setup_Count", "Set_Ssl", "SSL_PL", "KMXX"):

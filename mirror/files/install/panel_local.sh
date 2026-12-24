@@ -1694,18 +1694,3 @@ if [ "${outTime}" == "0" ];then
 else
 	echo -e "Time consumed:\033[32m $outTime \033[0mMinute!"
 fi
-echo -e " "
-echo -e " "
-echo -e "\033[31m本地化版安装完毕，欢迎使用！ \033[0m"  
-echo -e " "
-echo -e "\033[31m本地化版本，无厂商客服支持\033[0m"
-echo -e " "
-echo -e "\033[31m本地化版本：仅保留安装功能 \033[0m"
-echo -e " "
-echo -e "\033[32m[本地模式] 安装完成\033[0m"
-echo -e " "
-echo -e "\033[31m官网:${LOCAL_MIRROR}/ \033[0m"
-echo -e " "
-
-
- 
