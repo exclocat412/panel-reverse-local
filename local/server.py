@@ -34,6 +34,15 @@ REPO = os.path.dirname(HERE)
 DEFAULT_ROOT = os.path.join(REPO, "mirror", "files")
 UPSTREAM_DEFAULT = "https://download.bt.cn"
 VENDOR_UPSTREAM = os.environ.get("LOCAL_VENDOR_UPSTREAM", "http://svip.btqyb.top")
+OFFICIAL_RE = re.compile(rb"https?://(?:[A-Za-z0-9-]+\.)*(?:bt\.cn|aapanel\.com|aapanel\.top)(?::\d+)?")
+SCRIPT_LOCAL = b"http://panel-local:18080"
+
+
+def rewrite_script_bytes(data):
+    """把从官方下载的 .sh/.init 脚本中的官方地址改为本地别名，避免脚本再直连官方。"""
+    if data.startswith(b"#!") and len(data) < 5 * 1024 * 1024:
+        return OFFICIAL_RE.sub(SCRIPT_LOCAL, data)
+    return data
 VERSION = "1.0"
 
 CONF = {
@@ -196,6 +205,18 @@ class Handler(BaseHTTPRequestHandler):
                     if not chunk:
                         break
                     f.write(chunk)
+            try:
+                with open(tmp, "rb") as _f:
+                    _head = _f.read(2)
+                if _head == b"#!":
+                    with open(tmp, "rb") as _f:
+                        _data = _f.read()
+                    _new = rewrite_script_bytes(_data)
+                    if _new != _data:
+                        with open(tmp, "wb") as _f:
+                            _f.write(_new)
+            except Exception:
+                pass
             if os.path.exists(dest):
                 os.replace(tmp, dest)
             else:
@@ -266,6 +287,8 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(200, get_server_ip().encode(), head_only=head_only)
         if low == "/api/index/get_time":
             return self._send(200, str(int(time.time())).encode(), head_only=head_only)
+        if low == "/api/index/get_date":
+            return self._send(200, time.strftime("%Y-%m-%d %H:%M:%S").encode(), head_only=head_only)
         if low == "/install/update6.sh":
             return self._send(200, b"#!/bin/bash\necho '[local] vendor auto-update disabled'\nexit 0\n",
                               "application/x-sh", head_only=head_only)
@@ -305,6 +328,15 @@ class Handler(BaseHTTPRequestHandler):
         rel = path.lstrip("/")
         candidate = os.path.normpath(os.path.join(CONF["root"], rel))
         if candidate.startswith(CONF["root"] + os.sep) and os.path.isfile(candidate):
+            if candidate.endswith((".sh", ".init", ".py")) and os.path.getsize(candidate) < 5 * 1024 * 1024:
+                try:
+                    with open(candidate, "rb") as _f:
+                        _data = _f.read()
+                    _new = rewrite_script_bytes(_data)
+                    if _new != _data:
+                        return self._send(200, _new, "text/plain; charset=utf-8", head_only)
+                except Exception:
+                    pass
             return self._send_file(candidate, head_only=head_only)
 
         # 目录首页
@@ -318,7 +350,9 @@ class Handler(BaseHTTPRequestHandler):
         # 只允许代理安装器必需的资源白名单；update/update_panel.sh 等可执行脚本绝不从官方拉取
         cacheable = (
             (low.startswith("/install/") and not low.startswith("/install/update"))
-            or low.startswith(("/src/", "/site_total/", "/init/", "/linux/", "/plugin/"))
+            or low.startswith(("/src/", "/site_total/", "/init/", "/linux/", "/plugin/",
+                                "/soft/", "/tools/", "/conf/", "/error/", "/patch/",
+                                "/rpm/", "/deb/", "/down/", "/wap/", "/lua/", "/vhost/"))
             or low in ("/net_test",)
         )
         if cacheable:

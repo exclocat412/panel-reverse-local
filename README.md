@@ -172,3 +172,9 @@ sed -i 's/w(s)>=11?"text-small":"text-base"/"text-base"/g' /www/server/panel/BTP
 ```
 
 然后浏览器 Ctrl+F5 强制刷新（清掉旧 JS 缓存）。
+
+## 常见问题：MySQL 5.7 2 秒失败 / Nginx 安装 10 多分钟后失败
+
+- MySQL 5.7 快速失败通常是 `mysql.sh` 的内存门槛：编译安装要求至少 **1560MB 空闲内存**，不足会直接 `exit 1`。日志可在 `/tmp/panelShell.pl` 确认；临时跳过校验 `touch /www/server/panel/install/i_mysql.pl`（内存不足时编译仍可能失败，建议加 swap 或换 MariaDB/升级配置）。
+- Nginx 1.28 长时间后失败通常是系统太旧：当前官方 `nginx.sh` 只对 Debian 10/11/12/13、Ubuntu 18+、CentOS 7+ 等提供极速安装包，Debian 9 会回退到源码编译并失败。**建议使用 Debian 12 或 Ubuntu 22.04/24.04 全新安装**。
+- v2.2 补齐了 `lib.sh`/`nginx.sh`/`mysql.sh` 用到的 `/soft/`、`/tools/`、`/conf/`、`/error/`、`/patch/`、`/rpm/`、`/deb/` 等下载前缀代理，并把下载到的安装脚本里的官方 URL 改写成 `panel-local:18080`。
