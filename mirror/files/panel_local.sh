@@ -8,15 +8,11 @@ clear
 
 # ==================== 本地化补丁 ====================
 LOCAL_MIRROR="${LOCAL_MIRROR:-http://127.0.0.1:18080}"
-echo -e "\033[32m[本地模式] 卡密校验已移除，安装源: ${LOCAL_MIRROR}\033[0m"
+Btapi_Url="${LOCAL_MIRROR}"
+SET_SSL=true
+echo -e "\033[32m[本地模式] 安装源: ${LOCAL_MIRROR}\033[0m"
 # ====================================================
 
-Btapi_Url="${LOCAL_MIRROR}"
-Check_Api=$(curl -Ss --connect-timeout 5 -m 3 "$Btapi_Url/api/SetupCount" 2>/dev/null)
-if [ "$Check_Api" != 'ok' ];then
-	echo "无法连接本地镜像/授权服务: $Btapi_Url（请先启动 local/server.py）" >&2
-	exit 1
-fi
 
 if [ $(whoami) != "root" ];then
 	echo "请使用root权限执行宝塔安装命令！"
@@ -303,11 +299,6 @@ System_Check(){
 	if [ "${PHP_CHECK}" ] || [ "${MYSQLD_CHECK}" ] || [ "${NGINX_CHECK}" ] || [ "${HTTPD_CHECK}" ];then
 		Install_Check
 	fi
-}
-Set_Ssl() {
-    # 本地化：不再询问卡密，也不再请求厂商的卡密验证接口
-    echo "本地授权模式：已跳过卡密校验。"
-    SET_SSL=true
 }
 Add_lib_Install(){
 	if [ -f "/etc/os-release" ];then
@@ -1231,7 +1222,7 @@ Install_Bt(){
 	fi
 
 	unzip -o panel.zip -d ${setup_path}/server/ > /dev/null
-	# >>> 本地化：把面板内的厂商域名全部指向本地授权/镜像服务 <<<
+	# >>> 本地化：把面板内的厂商域名全部指向本地镜像服务 <<<
 	if [ -d "${setup_path}/server/panel" ] && [ -n "${LOCAL_MIRROR}" ]; then
 		grep -rIlE 'svip\.btqyb\.top|vip\.btqyb\.top|yz\.btqyb\.top|127\.0\.0\.1:18080' "${setup_path}/server/panel" 2>/dev/null | while IFS= read -r f; do
 			sed -i -E "s#https?://(svip|vip|yz)\.btqyb\.top#${LOCAL_MIRROR}#g; s#http://127\.0\.0\.1:18080#${LOCAL_MIRROR}#g" "$f" 2>/dev/null || true
@@ -1535,18 +1526,8 @@ Get_Ip_Address(){
 	fi
 	LOCAL_IP=$(ip addr | grep -E -o '[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}' | grep -E -v "^127\.|^255\.|^0\." | head -n 1)
 }
-Setup_Count(){
-	curl -sS --connect-timeout 10 -m 60 ${LOCAL_MIRROR}/Api/SetupCount?type=Linux\&o=$1 > /dev/null 2>&1
-	if [ "$1" != "" ];then
-		echo $1 > /www/server/panel/data/o.pl
-		cd /www/server/panel
-		$python_bin tools.py o
-	fi
-	echo /www > /var/bt_setupPath.conf
-}
 Install_Main(){
 	Ready_Check
-	Set_Ssl
 	startTime=`date +%s`
 	Lock_Clear
 	System_Check
@@ -1576,7 +1557,7 @@ Install_Main(){
 	Set_Firewall
 
 	Get_Ip_Address
-	Setup_Count ${IDC_CODE}
+	echo /www > /var/bt_setupPath.conf
 	Add_lib_Install
 }
 
@@ -1610,9 +1591,6 @@ while [ ${#} -gt 0 ]; do
 		--safe-path)
 			SAFE_PATH=$2
 			shift 1
-			;;
-		--ssl-disable)
-			SSL_PL="disable"
 			;;
 		-y)
 			go="y"
@@ -1713,11 +1691,11 @@ echo -e " "
 echo -e " "
 echo -e "\033[31m本地化版安装完毕，欢迎使用！ \033[0m"  
 echo -e " "
-echo -e "\033[33m本地化版本，无厂商客服支持\033[0m"
+echo -e "\033[31m本地化版本，无厂商客服支持\033[0m"
 echo -e " "
-echo -e "\033[31m请自行审计来源脚本，本补丁仅移除卡密与远程地址 \033[0m"
+echo -e "\033[31m本地化版本：仅保留安装功能 \033[0m"
 echo -e " "
-echo -e "\033[32m[本地模式] 安装完成，未使用任何远程卡密\033[0m"
+echo -e "\033[32m[本地模式] 安装完成\033[0m"
 echo -e " "
 echo -e "\033[31m官网:${LOCAL_MIRROR}/ \033[0m"
 echo -e " "

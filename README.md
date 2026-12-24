@@ -1,6 +1,6 @@
 # panel-reverse — 宝塔安装器（kx.btqyb.top）破解 + 全本地化套件
 
-> 原始样本：`curl -sSO http://kx.btqyb.top/install/install_panel.sh` 得到的其实是一个 83KB 的 ELF 加密外壳；解密后是 1733 行的「企业版宝塔」重打包安装脚本。本套件把卡密校验与厂商云端控制面全部去掉，改为本地授权/镜像服务；完整逆向细节见 [REPORT.md](REPORT.md)。
+> 原始样本：`curl -sSO http://kx.btqyb.top/install/install_panel.sh` 得到的其实是一个 83KB 的 ELF 加密外壳；解密后是 1733 行的「企业版宝塔」重打包安装脚本。本套件已把全部授权校验（卡密、SetupCount、Set_Ssl、Setup_Count）**整段删除**，并把厂商云端控制面全部本地化；完整逆向细节见 [REPORT.md](REPORT.md)。
 
 ## 一键安装（和原命令同款，root 下执行）
 
@@ -8,16 +8,16 @@
 if [ -f /usr/bin/curl ];then curl -sSO https://raw.githubusercontent.com/exclocat412/panel-reverse-local/main/install_panel.sh;else wget -O install_panel.sh https://raw.githubusercontent.com/exclocat412/panel-reverse-local/main/install_panel.sh;fi;chmod +x install_panel.sh && ./install_panel.sh
 ```
 
-引导脚本会自动下载 release 套件 `panel-local-kit.tar.gz` 到 `/opt/panel-local`，启动本地授权/镜像服务 `127.0.0.1:18080`，再执行本地化安装器。可自定义：`PANEL_KIT_DIR=/opt/panel-local LOCAL_MIRROR_PORT=18080 ./install_panel.sh -y`。
+引导脚本会自动下载 release 套件 `panel-local-kit.tar.gz` 到 `/opt/panel-local`，启动本地镜像服务 `127.0.0.1:18080`，再执行无授权版安装器。可自定义：`PANEL_KIT_DIR=/opt/panel-local LOCAL_MIRROR_PORT=18080 ./install_panel.sh -y`。
 
 ## 一分钟使用（目标 Linux，root）
 
 ```bash
 # 0) 将整个 panel-reverse 目录拷到目标机，例如 /opt/panel-local
 cd /opt/panel-local
-# 1) 启动本地授权/镜像服务（默认 127.0.0.1:18080；只想用已有本地文件可加 --offline）
+# 1) 启动本地镜像服务（默认 127.0.0.1:18080；只想用已有本地文件可加 --offline）
 python3 local/server.py --port 18080 --root mirror/files &
-# 2) 跑本地化安装器（自动跳过卡密与 SetupCount 校验）
+# 2) 跑本地化安装器（脚本内已无任何授权/卡密校验代码）
 LOCAL_MIRROR=http://127.0.0.1:18080 bash patched/install_panel.local.sh -y
 # 或一键：sudo bash run_install.sh -y
 ```
@@ -27,10 +27,11 @@ LOCAL_MIRROR=http://127.0.0.1:18080 bash patched/install_panel.local.sh -y
 
 ## 本地服务做了什么
 
-`local/server.py`（纯标准库，Python 3）监听 `127.0.0.1:18080`，同时充当：
+`local/server.py`（纯标准库，Python 3）监听 `127.0.0.1:18080`，只做镜像与兼容桩（**不含任何授权/卡密接口**）：
 
-- 卡密/存活接口：`/api/SetupCount`→`ok`、`/api/isCN`→`False`、`/user/sqyz.php`→`授权成功`（任意卡密）
-- 宝塔 API 桩：`/api/index/get_time`、`/api/getIpAddress`、`/api/panel/is_pro`、`/api/panel/get_version` 等
+- 健康检查：`/__status` → `{"ok": true, ...}`（引导脚本用它判断服务是否就绪）
+- 安装器所需信息桩：`/api/isCN`→`False`、`/api/index/get_time`、`/api/getIpAddress` 等
+- 面板兼容桩：`/api/panel/is_pro`、`/api/panel/get_version` 等
 - 静态镜像：`mirror/files/`（public.sh、panel6.zip、pip_select.sh、bt6/bt7.init、softListtls、pyenv、site_total、Python 源码…）
 - 缺失 BT 资源：默认从 `https://download.bt.cn` 拉一次并缓存（`--offline` 关闭）
 - 其它 `svip.btqyb.top` 的 `/api/* /newapi/* /Auth/* /v2/* /system/*` 返回 `{"status": false, "msg": "local offline stub"}`，不访问外网
@@ -41,10 +42,10 @@ LOCAL_MIRROR=http://127.0.0.1:18080 bash patched/install_panel.local.sh -y
 |---|---|
 | `original/install_panel.sh` | 原始 ELF 样本（未修改） |
 | `extracted/install_panel.inner.sh` | 解密出的原始 1733 行脚本 |
-| `patched/install_panel.local.sh` | 去卡密 + 全地址本地化后的安装器 |
+| `patched/install_panel.local.sh` | 无授权（已删除全部卡密/SetupCount/Set_Ssl/Setup_Count 代码）+ 全地址本地化后的安装器 |
 | `mirror/files/install/src/panel6.zip` | 本地化面板包：svip/vip/yz 全替换，task.py 自动更新与 public.sh send_check 已停用 |
 | `mirror/files/install/public.sh` | 本地化后的 public.sh（节点探测→本地，send_check 停用） |
-| `local/server.py` | 本地授权 + 镜像 + 缓存代理 |
+| `local/server.py` | 本地镜像 + API 兼容桩 + 缓存代理（无授权接口） |
 | `tools/*.py` | 解密/打补丁/本地化/预取/自检，全部可复现 |
 
 重新生成产物：

@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-server.py — 本地授权 + 镜像服务（替代 vip/yz/svip.btqyb.top 以及 BT 下载节点）
+server.py — 本地镜像 + 面板 API 兼容服务（替代 vip/yz/svip.btqyb.top 以及 BT 下载节点）
+安装器已删除全部授权/卡密校验：本服务不再提供 SetupCount、卡密等授权接口，只做镜像与兼容桩。
 
 监听默认 127.0.0.1:18080。所有厂商 API 都返回本地固定值；静态文件来自
 mirror/files/；缺失的 /install/... /src/... /site_total/... 文件在
@@ -146,18 +147,13 @@ class Handler(BaseHTTPRequestHandler):
         low = path.lower()
         host = (self.headers.get("Host") or "").split(":")[0]
 
-        # ---- 本地授权 / 厂商 API 桩 ----
-        if low == "/api/setupcount":
-            return self._send(200, b"ok", head_only=head_only)
+        # ---- 本地镜像所需的系统信息桩（非授权） ----
         if low in ("/api/iscn",):
             return self._send(200, b"False", head_only=head_only)
         if low in ("/api/getipaddress", "/api/common/getclientip"):
             return self._send(200, CONF["ip"].encode(), head_only=head_only)
         if low == "/api/index/get_time":
             return self._send(200, str(int(time.time())).encode(), head_only=head_only)
-        if low == "/user/sqyz.php":
-            # 卡密接口：本地一律成功（任何 sqkm 都放行）
-            return self._send(200, "授权成功".encode("utf-8"), head_only=head_only)
         if low == "/install/update6.sh":
             return self._send(200, b"#!/bin/bash\necho '[local] vendor auto-update disabled'\nexit 0\n",
                               "application/x-sh", head_only=head_only)
@@ -168,8 +164,6 @@ class Handler(BaseHTTPRequestHandler):
             return self._json({"status": True, "msg": "ok", "version": "9.0.0", "data": {"version": "9.0.0"}}, head_only)
         if low.startswith("/api/panel/get_panel_version") or low.startswith("/api/panel/get_stable_panel_version"):
             return self._json({"status": True, "msg": "ok", "version": "9.0.0", "data": {"version": "9.0.0"}}, head_only)
-        if low == "/api/panel/notpro":
-            return self._send(200, b"ok", head_only=head_only)
         if low.startswith("/api/panel/getupdatelogs"):
             return self._json({"status": True, "msg": "ok", "data": []}, head_only)
         if low == "/__status":
@@ -231,7 +225,7 @@ class Handler(BaseHTTPRequestHandler):
 
 
 def main():
-    ap = argparse.ArgumentParser(description="Panel local license/mirror server")
+    ap = argparse.ArgumentParser(description="Panel local mirror + API compatibility server")
     ap.add_argument("--port", type=int, default=int(os.environ.get("LOCAL_MIRROR_PORT", "18080")))
     ap.add_argument("--bind", default="127.0.0.1")
     ap.add_argument("--root", default=os.environ.get("LOCAL_MIRROR_ROOT", DEFAULT_ROOT))
@@ -244,7 +238,7 @@ def main():
     srv = ThreadingHTTPServer((args.bind, args.port), Handler)
     srv.daemon_threads = True
     print("=" * 62)
-    print(" Panel local license/mirror server")
+    print(" Panel local mirror / API compatibility server")
     print("   listen : http://%s:%d" % (args.bind, args.port))
     print("   root   : %s" % CONF["root"])
     print("   mode   : %s" % ("OFFLINE (no upstream)" if CONF["offline"] else "cache-on-miss from " + CONF["upstream"]))

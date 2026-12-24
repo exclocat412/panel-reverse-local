@@ -149,3 +149,22 @@ RESULT: ALL PASS
 ```
 
 另外在 macOS 上直接运行 patched 安装器做了冒烟：通过本地镜像 `SetupCount` 校验后，按预期在 `whoami != root` 处退出；`Set_Ssl` 单测在有无 `SSL_PL` 时均输出 `SET_SSL=true`。
+
+
+## 8. v1.1 变更：授权代码彻底删除（不是绕过/模拟）
+
+用户要求“去掉所有的授权，删掉”，v1.1 起不再保留任何授权校验代码或本地放行接口：
+
+| 原位置 | v1.0 做法 | v1.1 做法 |
+|---|---|---|
+| 顶部 `SetupCount` 存活校验 | 改请求本地 `127.0.0.1:18080/api/SetupCount` | **整块删除**；`Btapi_Url` 仅作为镜像变量 |
+| `Set_Ssl()` 函数（读卡密 + `yz` 请求） | 替换为直接 `SET_SSL=true` | **整个函数删除**、`Install_Main` 中调用删除；`SET_SSL=true` 在脚本顶部预设 |
+| `--ssl-disable` 参数 | 保留 | **删除**（不再与 SSL_PL 授权分支有关） |
+| `Setup_Count()` 上报函数及调用 | 改请求本地 | **删除**；保留 `echo /www > /var/bt_setupPath.conf` |
+| `local/server.py` | 仍有 `/api/SetupCount→ok`、`/user/sqyz.php→授权成功`、`/api/panel/notpro→ok` | **删除这三个授权/上报接口**；健康检查改用 `/__status` |
+| 引导脚本 `install_panel.sh` / `run_install.sh` | 用 `SetupCount==ok` 探活 | 改用 `/__status` 的 `"ok": true` 探活 |
+| 文案 | 多处“卡密/授权”提示 | 全部替换为纯本地安装提示 |
+
+自检 `python3 tools/verify.py` 新增断言：`patched/install_panel.local.sh` 中不得出现 `卡密`、`授权`、`SetupCount`、`Setup_Count`、`Set_Ssl`、`SSL_PL`、`KMXX`、`Check_Api` 任一关键字；本地服务 `/api/SetupCount` 不再返回 `ok`、`/user/sqyz.php` 返回 404。全部 PASS。
+
+发布资产：`v1.1` 的 `panel-local-kit.tar.gz`（引导脚本默认 `PANEL_KIT_VERSION=v1.1`）。

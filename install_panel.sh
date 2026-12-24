@@ -2,13 +2,13 @@
 # =====================================================================
 # 本地化宝塔安装器 — 一键引导脚本（替代 kx.btqyb.top 那条命令）
 # 流程：下载本地化套件 release -> 解压到 /opt/panel-local
-#       -> 启动本地授权/镜像服务 127.0.0.1:18080 -> 执行 patched 安装器
+#       -> 启动本地镜像服务 127.0.0.1:18080 -> 执行 patched 安装器（已删除全部授权校验）
 # 用法： ./install_panel.sh  [-y] [其它原安装器参数]
 # =====================================================================
 set -u
 
 KIT_DIR="${PANEL_KIT_DIR:-/opt/panel-local}"
-KIT_VERSION="${PANEL_KIT_VERSION:-v1.0}"
+KIT_VERSION="${PANEL_KIT_VERSION:-v1.1}"
 KIT_URL="${PANEL_KIT_URL:-https://github.com/exclocat412/panel-reverse-local/releases/download/${KIT_VERSION}/panel-local-kit.tar.gz}"
 PORT="${LOCAL_MIRROR_PORT:-18080}"
 LOCAL_MIRROR="${LOCAL_MIRROR:-http://127.0.0.1:${PORT}}"
@@ -70,11 +70,11 @@ else
     echo "[1/3] 检测到本地套件已存在: ${KIT_DIR}"
 fi
 
-# ---------- 2. 启动本地授权/镜像服务 ----------
-up() { curl -fsS -m 2 "$LOCAL_MIRROR/api/SetupCount" 2>/dev/null | grep -q '^ok$'; }
+# ---------- 2. 启动本地镜像服务 ----------
+up() { curl -fsS -m 2 "$LOCAL_MIRROR/__status" 2>/dev/null | grep -q '"ok": true'; }
 
 if ! up; then
-    echo "[3/3] 启动本地授权/镜像服务 ${LOCAL_MIRROR} ..."
+    echo "[3/3] 启动本地镜像服务 ${LOCAL_MIRROR} ..."
     nohup python3 "$KIT_DIR/local/server.py" --port "$PORT" --root "$KIT_DIR/mirror/files" \
         >/tmp/panel_local_mirror.log 2>&1 &
     echo $! >/tmp/panel_local_mirror.pid
@@ -85,7 +85,7 @@ if ! up; then
 fi
 
 if ! up; then
-    echo "本地授权/镜像服务启动失败，日志: /tmp/panel_local_mirror.log" >&2
+    echo "本地镜像服务启动失败，日志: /tmp/panel_local_mirror.log" >&2
     tail -20 /tmp/panel_local_mirror.log 2>/dev/null >&2
     exit 1
 fi

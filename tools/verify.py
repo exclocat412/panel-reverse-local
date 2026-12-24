@@ -48,9 +48,9 @@ s = open(patched, encoding="utf-8").read()
 check("bash -n 语法通过", subprocess.run(["bash", "-n", patched], capture_output=True).returncode == 0)
 check("无 vip/yz/svip 厂商域名（正则行除外）",
       all(h not in re.sub(r"grep -rIlE.*|sed -i -E.*", "", s) for h in ("vip.btqyb.top", "yz.btqyb.top", "svip.btqyb.top")))
-check("Set_Ssl 不再提示卡密", "read -p \"请输入卡密" not in s)
+check("授权/卡密代码已全部删除", all(k not in s for k in ("卡密", "授权", "SetupCount", "Setup_Count", "Set_Ssl", "SSL_PL", "KMXX", "Check_Api")))
 check("get_node_url 强制本地镜像", 'download_Url="${LOCAL_MIRROR}"' in s)
-check("unzip 后有面板二次域名替换钩子", "把面板内的厂商域名全部指向本地授权/镜像服务" in s)
+check("unzip 后有面板二次域名替换钩子", "把面板内的厂商域名全部指向本地镜像服务" in s)
 
 print("== 3. 本地化面板包 ==")
 pz = os.path.join(REPO, "mirror", "files", "install", "src", "panel6.zip")
@@ -83,9 +83,10 @@ def http(path):
 if http("/api/SetupCount") is None:
     print("  [SKIP] 本地 server 未运行，跳过在线检查")
 else:
-    check("/api/SetupCount == ok", http("/api/SetupCount") == b"ok")
+    check("/__status 健康检查", b'"ok": true' in (http("/__status") or b""))
+    check("/api/SetupCount 授权接口已删除", http("/api/SetupCount") != b"ok")
+    check("/user/sqyz.php 卡密接口已删除", http("/user/sqyz.php?sqkm=local-test") is None)
     check("/api/isCN == False", http("/api/isCN") == b"False")
-    check("/user/sqyz.php 任意卡密返回 授权成功", http("/user/sqyz.php?sqkm=local-test") == "授权成功".encode())
     check("/install/public.sh 可取", (http("/install/public.sh") or b"").startswith(b"#!/bin/bash"))
     check("/install/src/panel6.zip 可取", (http("/install/src/panel6.zip") or b"").startswith(b"PK"))
     check("/install/update6.sh 为 no-op", b"auto-update disabled" in (http("/install/update6.sh") or b""))

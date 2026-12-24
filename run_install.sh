@@ -1,5 +1,5 @@
 #!/bin/bash
-# run_install.sh — 在目标 Linux 上一键启动本地镜像/授权服务并运行本地化安装器
+# run_install.sh — 在目标 Linux 上一键启动本地镜像服务并运行本地化安装器（无授权校验）
 # 用法: sudo bash run_install.sh -y
 set -u
 DIR=$(cd "$(dirname "$0")" && pwd)
@@ -10,7 +10,7 @@ if [ "$(id -u)" != "0" ]; then
     exit 1
 fi
 
-up() { curl -fsS -m 2 "$LOCAL_MIRROR/api/SetupCount" 2>/dev/null | grep -q '^ok$'; }
+up() { curl -fsS -m 2 "$LOCAL_MIRROR/__status" 2>/dev/null | grep -q '"ok": true'; }
 
 if ! up; then
     case "$LOCAL_MIRROR" in
@@ -26,7 +26,7 @@ if ! up; then
 fi
 
 if ! up; then
-    echo "[run_install] 无法连接本地镜像/授权服务: $LOCAL_MIRROR" >&2
+    echo "[run_install] 无法连接本地镜像服务: $LOCAL_MIRROR" >&2
     echo "              查看 /tmp/panel_local_mirror.log 或手动运行 python3 $DIR/local/server.py" >&2
     exit 1
 fi
