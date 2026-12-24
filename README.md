@@ -183,3 +183,23 @@ sed -i 's/w(s)>=11?"text-small":"text-base"/"text-base"/g' /www/server/panel/BTP
 
 v2.3 已修复：本地代理由下载官方 mysql.sh 时自动把 `apt-cache show libaio1` 判断改为 `apt-cache policy ... Candidate`（Ubuntu 24 只有 libaio1t64），并去掉上游脚本误调用的 `Set_Centos7_Repo`；v2.2 起 `/deb/`、`/soft/` 等下载前缀已可正常代理。
 已安装机器只需更新 `/opt/panel-local/local/server.py` 并重启本地服务，然后重试安装。
+
+## 常见问题：首页顶部显示“专业版 2026-xx-xx 续费”
+
+这是 `homeHeaderPay` / `homeHeaderTooltip` 授权状态挂件。v2.4 已把面板 `class/config.py` 的 `ad_hide_config` 默认值改为隐藏：`homeHeaderPay=True`、`homeAuth=True`、`tab=True`、`homeHeaderTooltip=True`。
+
+已安装机器热更新：
+
+```bash
+sed -i 's/# "homeHeaderPay": False,/ "homeHeaderPay": True,/; s/# "homeAuth": False,/ "homeAuth": True,/; s/# "tab": False,/ "tab": True,/' /www/server/panel/class/config.py
+python3 - <<'PY'
+import json,os
+p='/www/server/panel/data/ad_hide_config.json'
+d=json.load(open(p)) if os.path.exists(p) else {}
+d.update({"homeHeaderPay":True,"homeHeaderTooltip":True,"homeOverview":True,"homeSoft":True,"homeAuth":True,"tab":True})
+json.dump(d,open(p,'w'))
+PY
+/etc/init.d/bt restart
+```
+
+浏览器 Ctrl+F5 强刷即可。

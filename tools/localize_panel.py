@@ -48,6 +48,17 @@ def main():
             orig = data
             n = 0
             # 1) 指定文件的安全改动
+            if item.filename == "panel/class/config.py":
+                # 隐藏首页顶部/弹层里的专业版、到期时间、续费/升级提示
+                _cfg = data
+                _cfg = _cfg.replace(b'# "homeHeaderPay": False,', b'"homeHeaderPay": True,')
+                _cfg = _cfg.replace(b'# "homeAuth": False,', b'"homeAuth": True,')
+                _cfg = _cfg.replace(b'# "tab": False,', b'"tab": True,')
+                _cfg = _cfg.replace(b'"homeHeaderTooltip": True,', b'"homeHeaderTooltip": True,')
+                _cfg = _cfg.replace(b'"homeOverview": True,', b'"homeOverview": True,')
+                _cfg = _cfg.replace(b'"homeSoft": True,', b'"homeSoft": True,')
+                if _cfg != data:
+                    data = _cfg; n += 1
             if item.filename == "panel/BTPanel/static/js/layout.js":
                 _o = b'class:_([`flex leading-normal truncate font-600 w-[15rem] pl-[.8rem]`,v(a)>=11?`text-small`:`text-base`])'
                 _n = b'class:_([`flex leading-normal truncate font-600 w-[15rem] pl-[.8rem] text-base`])'
