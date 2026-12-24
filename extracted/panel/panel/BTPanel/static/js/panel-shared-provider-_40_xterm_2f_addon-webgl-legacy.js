@@ -1,0 +1,1 @@
+System.register(["./xterm-addon-webgl-lib-legacy.js?v=1793936764"],function(e,n){var t,r;return{setters:[function(e){t=e.n,r=e.t}],execute:function(){e("name","@xterm/addon-webgl"),e("provider",{...r,WebglAddon:t})}}});

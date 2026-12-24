@@ -1,0 +1,1 @@
+System.register(["./btpanel-panel-business-hooks-lib-legacy.js?v=1793936764"],function(e,n){var t,s;return{setters:[function(e){t=e.nt,s=e.rt}],execute:function(){e("name","@btpanel/panel-business/components/other/bt-ai-tips/index.vue"),e("provider",{...s,default:t})}}});

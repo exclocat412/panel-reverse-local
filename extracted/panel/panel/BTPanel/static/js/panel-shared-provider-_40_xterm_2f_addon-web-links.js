@@ -1,0 +1,1 @@
+import{n as e,t}from"./xterm-addon-web-links-lib.js?v=1793936764";var n=`@xterm/addon-web-links`,r={...e,WebLinksAddon:t};export{n as name,r as provider};

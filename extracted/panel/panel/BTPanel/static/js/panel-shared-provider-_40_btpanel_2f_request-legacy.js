@@ -1,0 +1,1 @@
+System.register(["./btpanel-request-lib-legacy.js?v=1793936764"],function(e,t){var r,s,n,u;return{setters:[function(e){r=e.G,s=e.J,n=e.a,u=e.t}],execute:function(){e("name","@btpanel/request"),e("provider",{...u,useAxios:s,createAxios:r,useSocket:n})}}});

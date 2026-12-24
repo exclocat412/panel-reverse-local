@@ -1,0 +1,94 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""verify.py — 本地化结果自检（可在 macOS/Linux 运行，不需要 root）"""
+import hashlib
+import os
+import re
+import subprocess
+import sys
+import tempfile
+import urllib.request
+import zipfile
+
+REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+MIRROR = "http://127.0.0.1:18080"
+ok = True
+
+
+def check(name, cond, detail=""):
+    global ok
+    print(("  [PASS] " if cond else "  [FAIL] ") + name + ((" — " + detail) if detail else ""))
+    if not cond:
+        ok = False
+
+
+def sha256(p):
+    h = hashlib.sha256()
+    with open(p, "rb") as f:
+        for b in iter(lambda: f.read(1 << 20), b""):
+            h.update(b)
+    return h.hexdigest()
+
+
+print("== 1. 外壳解密可复现 ==")
+orig = os.path.join(REPO, "original", "install_panel.sh")
+inner = os.path.join(REPO, "extracted", "install_panel.inner.sh")
+check("original ELF sha256 与记录一致", sha256(orig) == "f4ecf4812a32b826e314647f30d4efe838aa040c76a7251eeaaa8b06e6f328f9", sha256(orig))
+with tempfile.TemporaryDirectory() as td:
+    tmp = os.path.join(td, "inner.sh")
+    r = subprocess.run([sys.executable, os.path.join(REPO, "tools", "decrypt_loader.py"), orig, tmp],
+                       capture_output=True, text=True)
+    check("decrypt_loader.py 运行成功", r.returncode == 0, r.stderr.strip()[:120])
+    check("解密输出与 extracted/install_panel.inner.sh 字节一致", sha256(tmp) == sha256(inner), sha256(tmp))
+print("    inner sha256 =", sha256(inner))
+
+print("== 2. 本地化安装脚本 ==")
+patched = os.path.join(REPO, "patched", "install_panel.local.sh")
+s = open(patched, encoding="utf-8").read()
+check("bash -n 语法通过", subprocess.run(["bash", "-n", patched], capture_output=True).returncode == 0)
+check("无 vip/yz/svip 厂商域名（正则行除外）",
+      all(h not in re.sub(r"grep -rIlE.*|sed -i -E.*", "", s) for h in ("vip.btqyb.top", "yz.btqyb.top", "svip.btqyb.top")))
+check("Set_Ssl 不再提示卡密", "read -p \"请输入卡密" not in s)
+check("get_node_url 强制本地镜像", 'download_Url="${LOCAL_MIRROR}"' in s)
+check("unzip 后有面板二次域名替换钩子", "把面板内的厂商域名全部指向本地授权/镜像服务" in s)
+
+print("== 3. 本地化面板包 ==")
+pz = os.path.join(REPO, "mirror", "files", "install", "src", "panel6.zip")
+with zipfile.ZipFile(pz) as z:
+    check("zip 完整性", z.testzip() is None)
+    bad = 0
+    hit = 0
+    for n in z.namelist():
+        if n.endswith("/"):
+            continue
+        d = z.read(n)
+        bad += d.count(b"svip.btqyb.top") + d.count(b"vip.btqyb.top") + d.count(b"yz.btqyb.top")
+        hit += d.count(b"127.0.0.1:18080")
+    check("无厂商域名残留", bad == 0, "hits=%d" % bad)
+    check("面板内已写入本地地址", hit >= 120, "127.0.0.1:18080 hits=%d" % hit)
+    task = z.read("panel/task.py")
+    check("task.py 厂商自动更新已停用", b"vendor auto-update disabled" in task)
+    pub = z.read("panel/install/public.sh")
+    check("public.sh send_check 已停用", b"send_check(){ return 0; }" in pub)
+    check("public.sh get_node_url 指向本地", b'NODE_URL="${LOCAL_MIRROR:-http://127.0.0.1:18080}"' in pub)
+
+print("== 4. 本地服务在线检查（可选） ==")
+def http(path):
+    try:
+        with urllib.request.urlopen(MIRROR + path, timeout=3) as r:
+            return r.read()
+    except Exception as e:
+        return None
+
+if http("/api/SetupCount") is None:
+    print("  [SKIP] 本地 server 未运行，跳过在线检查")
+else:
+    check("/api/SetupCount == ok", http("/api/SetupCount") == b"ok")
+    check("/api/isCN == False", http("/api/isCN") == b"False")
+    check("/user/sqyz.php 任意卡密返回 授权成功", http("/user/sqyz.php?sqkm=local-test") == "授权成功".encode())
+    check("/install/public.sh 可取", (http("/install/public.sh") or b"").startswith(b"#!/bin/bash"))
+    check("/install/src/panel6.zip 可取", (http("/install/src/panel6.zip") or b"").startswith(b"PK"))
+    check("/install/update6.sh 为 no-op", b"auto-update disabled" in (http("/install/update6.sh") or b""))
+
+print("\nRESULT:", "ALL PASS" if ok else "HAS FAILURES")
+sys.exit(0 if ok else 1)

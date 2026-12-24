@@ -1,0 +1,1 @@
+import{B as e,M as t,U as n,V as r,W as i,f as a,i as o,l as s,n as c,p as l,v as u}from"./vueuse-lib.js?v=1793936764";var d=`@vueuse/core`,f={...c,isClient:t,tryOnScopeDispose:e,unrefElement:o,useDebounceFn:r,useThrottleFn:n,useEventListener:l,useResizeObserver:u,useDark:s,useElementSize:a,useTimeoutFn:i};export{d as name,f as provider};

@@ -1,0 +1,1 @@
+import{It as e,Pt as t}from"./btpanel-hooks-lib.js?v=1793936764";var n=`@btpanel/hooks/feedback/dialog`,r={...e,DialogHost:t};export{n as name,r as provider};

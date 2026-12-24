@@ -1,0 +1,1 @@
+System.register(["./monaco-editor-lib-legacy.js?v=1793936764"],function(e,n){var o;return{setters:[function(e){o=e.h}],execute:function(){e("name","monaco-editor/esm/vs/base/common/cancellation"),e("provider",o)}}});

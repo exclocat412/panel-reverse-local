@@ -1,0 +1,1 @@
+import{n as e,t}from"./btpanel-ui-echarts-runtime-lib.js?v=1793936764";var n=`@btpanel/ui/data/bt-echart/runtime`,r={...e,loadEchartsRuntime:t};export{n as name,r as provider};

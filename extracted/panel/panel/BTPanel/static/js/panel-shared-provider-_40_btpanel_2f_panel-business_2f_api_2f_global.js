@@ -1,0 +1,1 @@
+import{Dr as e,ai as t,ar as n,ki as r}from"./btpanel-panel-business-store-lib.js?v=1793936764";var i=`@btpanel/panel-business/api/global`,a={...t,getPluginFindInfo:e,saveFileBody:r,getFileContent:n};export{i as name,a as provider};

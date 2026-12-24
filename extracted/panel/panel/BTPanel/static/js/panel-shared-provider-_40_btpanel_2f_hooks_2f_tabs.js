@@ -1,0 +1,1 @@
+import{K as e,q as t}from"./btpanel-hooks-lib.js?v=1793936764";var n=`@btpanel/hooks/tabs`,r={...e,useTabs:t};export{n as name,r as provider};

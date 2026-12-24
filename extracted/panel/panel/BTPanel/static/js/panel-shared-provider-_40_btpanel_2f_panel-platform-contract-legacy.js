@@ -1,0 +1,1 @@
+System.register(["./shared-pinia-legacy.js?v=1793936764","./src-legacy.js?v=1793936764"],function(e,n){var a,t;return{setters:[function(e){a=e.g},function(e){t=e.t}],execute:function(){e("name","@btpanel/panel-platform-contract"),e("provider",{...t,panelSharedContractVersion:"1",panelSharedPackages:a})}}});

@@ -1,0 +1,1 @@
+System.register(["./monaco-editor-lib-legacy.js?v=1793936764"],function(e,o){var r,i,n,t,a,c,s,d,u,g;return{setters:[function(e){r=e.a,i=e.c,n=e.d,t=e.i,a=e.l,c=e.n,s=e.o,d=e.r,u=e.s,g=e.u}],execute:function(){e("name","monaco-editor"),e("provider",{...c,editor:g,languages:n,Uri:a,Range:u,Position:s,Selection:i,MarkerSeverity:r,KeyCode:d,KeyMod:t})}}});

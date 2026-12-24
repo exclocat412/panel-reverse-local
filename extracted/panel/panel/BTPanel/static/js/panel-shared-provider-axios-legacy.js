@@ -1,0 +1,1 @@
+System.register(["./btpanel-runtime-lib-legacy.js?v=1793936764"],function(e,t){var n,r;return{setters:[function(e){n=e.$,r=e.et}],execute:function(){e("name","axios"),e("provider",{...n,default:r})}}});

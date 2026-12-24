@@ -1,0 +1,1 @@
+System.register(["./btpanel-panel-business-hooks-lib-legacy.js?v=1793936764"],function(e,s){var t,n,u,o,a;return{setters:[function(e){t=e.$,n=e.H,u=e.K,o=e.U,a=e.n}],execute:function(){e("name","@btpanel/panel-business/hooks/tools/table/column"),e("provider",{...a,useOperate:u,useSwitch:t,useCheckbox:o,useBatchStatus:n})}}});

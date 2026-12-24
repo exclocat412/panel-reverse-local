@@ -1,0 +1,1 @@
+import{G as e,J as t,a as n,t as r}from"./btpanel-request-lib.js?v=1793936764";var i=`@btpanel/request`,a={...r,useAxios:t,createAxios:e,useSocket:n};export{i as name,a as provider};

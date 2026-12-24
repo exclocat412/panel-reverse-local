@@ -1,0 +1,1 @@
+import{d as e,u as t}from"./btpanel-panel-business-components-lib.js?v=1793936764";var n=`marked`,r={...e,marked:t};export{n as name,r as provider};

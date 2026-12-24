@@ -1,0 +1,1 @@
+import{g as e,h as t}from"./btpanel-panel-business-components-lib.js?v=1793936764";var n=`@btpanel/panel-business/components/extension/bt-editor`,r={...e,default:t};export{n as name,r as provider};

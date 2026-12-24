@@ -1,0 +1,56 @@
+# panel-reverse — 宝塔安装器（kx.btqyb.top）破解 + 全本地化套件
+
+> 原始样本：`curl -sSO http://kx.btqyb.top/install/install_panel.sh` 得到的其实是一个 83KB 的 ELF 加密外壳；解密后是 1733 行的「企业版宝塔」重打包安装脚本。本套件把卡密校验与厂商云端控制面全部去掉，改为本地授权/镜像服务；完整逆向细节见 [REPORT.md](REPORT.md)。
+
+## 一分钟使用（目标 Linux，root）
+
+```bash
+# 0) 将整个 panel-reverse 目录拷到目标机，例如 /opt/panel-local
+cd /opt/panel-local
+# 1) 启动本地授权/镜像服务（默认 127.0.0.1:18080；只想用已有本地文件可加 --offline）
+python3 local/server.py --port 18080 --root mirror/files &
+# 2) 跑本地化安装器（自动跳过卡密与 SetupCount 校验）
+LOCAL_MIRROR=http://127.0.0.1:18080 bash patched/install_panel.local.sh -y
+# 或一键：sudo bash run_install.sh -y
+```
+
+预取过的目标系统：**Ubuntu 22.04 x86_64**（`mirror/files/install/pyenv/pyenv-ubuntu22-x64.tar.gz`）。
+其它系统先执行 `python3 tools/prefetch.py --os ubuntu24|debian12|el7|el8|el9|...`；不预取时 server 默认在线缓存：首次请求缺失的 `/install/...`、`/src/...` 资源时自动从 `download.bt.cn` 拉取并落盘，之后可 `--offline` 运行。
+
+## 本地服务做了什么
+
+`local/server.py`（纯标准库，Python 3）监听 `127.0.0.1:18080`，同时充当：
+
+- 卡密/存活接口：`/api/SetupCount`→`ok`、`/api/isCN`→`False`、`/user/sqyz.php`→`授权成功`（任意卡密）
+- 宝塔 API 桩：`/api/index/get_time`、`/api/getIpAddress`、`/api/panel/is_pro`、`/api/panel/get_version` 等
+- 静态镜像：`mirror/files/`（public.sh、panel6.zip、pip_select.sh、bt6/bt7.init、softListtls、pyenv、site_total、Python 源码…）
+- 缺失 BT 资源：默认从 `https://download.bt.cn` 拉一次并缓存（`--offline` 关闭）
+- 其它 `svip.btqyb.top` 的 `/api/* /newapi/* /Auth/* /v2/* /system/*` 返回 `{"status": false, "msg": "local offline stub"}`，不访问外网
+
+## 关键文件
+
+| 路径 | 说明 |
+|---|---|
+| `original/install_panel.sh` | 原始 ELF 样本（未修改） |
+| `extracted/install_panel.inner.sh` | 解密出的原始 1733 行脚本 |
+| `patched/install_panel.local.sh` | 去卡密 + 全地址本地化后的安装器 |
+| `mirror/files/install/src/panel6.zip` | 本地化面板包：svip/vip/yz 全替换，task.py 自动更新与 public.sh send_check 已停用 |
+| `mirror/files/install/public.sh` | 本地化后的 public.sh（节点探测→本地，send_check 停用） |
+| `local/server.py` | 本地授权 + 镜像 + 缓存代理 |
+| `tools/*.py` | 解密/打补丁/本地化/预取/自检，全部可复现 |
+
+重新生成产物：
+
+```bash
+python3 tools/decrypt_loader.py original/install_panel.sh extracted/install_panel.inner.sh
+python3 tools/patch_installer.py extracted/install_panel.inner.sh patched/install_panel.local.sh
+python3 tools/localize_panel.py mirror/original/panel6.zip mirror/files/install/src/panel6.zip
+python3 tools/patch_public.py mirror/original/public.sh mirror/files/install/public.sh
+python3 tools/verify.py     # 全部 PASS
+```
+
+## 注意
+
+- 系统包（apt/yum 仓库）与 PyPI 属于发行版/第三方源，本次没有镜像；完全断网前请预装依赖或自建本地包源。面板的插件市场、云证书、短信/微信等云端增值功能在本地只有空桩，核心面板管理功能不受影响。
+- `svip.btqyb.top` 被替换为 `http://127.0.0.1:18080`；若把 server 放在别的机器，请用 `LOCAL_MIRROR=http://<LAN_IP>:18080` 运行安装器（安装器会把面板内的 `127.0.0.1:18080` 再替换一次），或用 `tools/localize_panel.py ... http://<LAN_IP>:18080` 重打包。
+- 更多细节、覆盖范围与未覆盖项见 [REPORT.md](REPORT.md)。

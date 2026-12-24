@@ -1,0 +1,1 @@
+import{lt as e,ut as t}from"./btpanel-panel-business-components-lib.js?v=1793936764";var n=`@btpanel/panel-business/components/extension/bt-log/index.vue`,r={...t,default:e};export{n as name,r as provider};

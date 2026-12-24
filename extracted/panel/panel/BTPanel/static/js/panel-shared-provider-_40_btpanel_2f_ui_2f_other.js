@@ -1,0 +1,1 @@
+import{a as e,n as t}from"./btpanel-ui-lib.js?v=1793936764";var n=`@btpanel/ui/other`,r={...t,BtDivider:e};export{n as name,r as provider};

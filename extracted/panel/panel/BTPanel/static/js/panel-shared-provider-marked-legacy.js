@@ -1,0 +1,1 @@
+System.register(["./btpanel-panel-business-components-lib-legacy.js?v=1793936764"],function(e,n){var t,r;return{setters:[function(e){t=e.d,r=e.u}],execute:function(){e("name","marked"),e("provider",{...t,marked:r})}}});

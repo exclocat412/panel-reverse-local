@@ -1,0 +1,1 @@
+import{i as e,t}from"./btpanel-panel-business-runtime-lib.js?v=1793936764";var n=`@btpanel/panel-business/router`,r={...t,useCreateRouterEach:e};export{n as name,r as provider};

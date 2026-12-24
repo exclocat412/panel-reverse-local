@@ -1,0 +1,1 @@
+System.register(["./btpanel-core-lib-legacy.js?v=1793936764"],function(e,t){var n,r;return{setters:[function(e){n=e.c,r=e.l}],execute:function(){e("name","@btpanel/core/format"),e("provider",{...n,getByteUnit:r})}}});

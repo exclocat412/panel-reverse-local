@@ -1,0 +1,1 @@
+import{n as e,t}from"./vendor.js?v=1793936764";var n=`pinia-plugin-persistedstate`,r={...t,default:e};export{n as name,r as provider};

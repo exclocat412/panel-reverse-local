@@ -1,0 +1,1 @@
+import{ln as e,t}from"./btpanel-panel-business-store-lib.js?v=1793936764";var n=`@btpanel/panel-business/store`,r={...t,useGlobalStore:e};export{n as name,r as provider};

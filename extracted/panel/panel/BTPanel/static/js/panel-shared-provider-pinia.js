@@ -1,0 +1,1 @@
+import{i as e,n as t,o as n,t as r}from"./pinia-lib.js?v=1793936764";var i=`pinia`,a={...e,createPinia:r,defineStore:t,storeToRefs:n};export{i as name,a as provider};

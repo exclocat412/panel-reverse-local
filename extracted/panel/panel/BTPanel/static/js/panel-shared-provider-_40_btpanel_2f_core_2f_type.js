@@ -1,0 +1,1 @@
+import{Z as e,q as t}from"./btpanel-core-lib.js?v=1793936764";var n=`@btpanel/core/type`,r={...e,isObject:t};export{n as name,r as provider};

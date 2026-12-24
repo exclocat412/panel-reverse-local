@@ -1,0 +1,1 @@
+System.register(["./monaco-editor-lib-legacy.js?v=1793936764"],function(e,o){var r;return{setters:[function(e){r=e.m}],execute:function(){e("name","monaco-editor/esm/vs/editor/common/services/languageFeatures"),e("provider",r)}}});

@@ -1,0 +1,1 @@
+import{$ as e,H as t,K as n,U as r,n as i}from"./btpanel-panel-business-hooks-lib.js?v=1793936764";var a=`@btpanel/panel-business/hooks/tools/table/column`,o={...i,useOperate:n,useSwitch:e,useCheckbox:r,useBatchStatus:t};export{a as name,o as provider};

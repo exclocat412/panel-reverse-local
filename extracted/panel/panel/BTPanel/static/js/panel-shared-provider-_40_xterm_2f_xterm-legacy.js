@@ -1,0 +1,1 @@
+System.register(["./xterm-core-lib-legacy.js?v=1793936764"],function(e,r){var t,n;return{setters:[function(e){t=e.n,n=e.t}],execute:function(){e("name","@xterm/xterm"),e("provider",{...t,Terminal:n})}}});

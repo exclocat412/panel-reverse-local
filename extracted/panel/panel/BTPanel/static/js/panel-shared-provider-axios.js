@@ -1,0 +1,1 @@
+import{$ as e,et as t}from"./btpanel-runtime-lib.js?v=1793936764";var n=`axios`,r={...e,default:t};export{n as name,r as provider};

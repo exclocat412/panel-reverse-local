@@ -1,0 +1,13 @@
+[Unit]
+Description=Panel local license/mirror server (offline replacement for svip/vip/yz.btqyb.top)
+After=network.target
+
+[Service]
+Type=simple
+# 假定本仓库拷贝到了 /opt/panel-local，按实际路径修改
+ExecStart=/usr/bin/python3 /opt/panel-local/local/server.py --port 18080 --root /opt/panel-local/mirror/files --offline
+Restart=on-failure
+RestartSec=2
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,1 @@
+import{a as e,c as t,d as n,i as r,l as i,n as a,o,r as s,s as c,u as l}from"./monaco-editor-lib.js?v=1793936764";var u=`monaco-editor`,d={...a,editor:l,languages:n,Uri:i,Range:c,Position:o,Selection:t,MarkerSeverity:e,KeyCode:s,KeyMod:r};export{u as name,d as provider};

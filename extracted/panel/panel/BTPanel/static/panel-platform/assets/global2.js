@@ -1,0 +1,1 @@
+import{Dr as e,Er as t}from"./global.js?v=VERSION_NUMBER";export{t as GLOBAL_STORE,e as useGlobalStore};

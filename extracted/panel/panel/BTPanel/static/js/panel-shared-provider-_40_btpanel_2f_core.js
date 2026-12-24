@@ -1,0 +1,1 @@
+import{H as e,J as t,K as n,L as r,U as i,V as a,W as o,X as s,Y as c,q as l,t as u,u as d,y as f}from"./btpanel-core-lib.js?v=1793936764";var p=`@btpanel/core`,m={...u,compareVersion:r,getPageTotal:d,hasOwnProperty:f,isArray:a,isBoolean:e,isEmpty:i,isFunction:o,isNumber:n,isObject:l,isPromise:t,isString:c,isUndefined:s};export{p as name,m as provider};

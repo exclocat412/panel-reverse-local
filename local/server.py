@@ -1,0 +1,260 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""
+server.py — 本地授权 + 镜像服务（替代 vip/yz/svip.btqyb.top 以及 BT 下载节点）
+
+监听默认 127.0.0.1:18080。所有厂商 API 都返回本地固定值；静态文件来自
+mirror/files/；缺失的 /install/... /src/... /site_total/... 文件在
+--proxy-cache（默认开启）时从 UPSTREAM 拉取一次并落盘，之后完全离线。
+
+用法:
+  python3 local/server.py                 # 127.0.0.1:18080，在线缓存模式
+  python3 local/server.py --offline       # 不访问外网（缺文件直接 404）
+  python3 local/server.py --port 80       # 配合 /etc/hosts 指向 svip.btqyb.top 等
+  python3 local/server.py --ip 1.2.3.4    # /api/getIpAddress 返回的 IP
+"""
+import argparse
+import json
+import mimetypes
+import os
+import shutil
+import socket
+import sys
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+REPO = os.path.dirname(HERE)
+DEFAULT_ROOT = os.path.join(REPO, "mirror", "files")
+UPSTREAM_DEFAULT = "https://download.bt.cn"
+VERSION = "1.0"
+
+CONF = {
+    "root": DEFAULT_ROOT,
+    "upstream": UPSTREAM_DEFAULT,
+    "offline": False,
+    "ip": "127.0.0.1",
+}
+
+
+class Handler(BaseHTTPRequestHandler):
+    server_version = "PanelLocalMirror/" + VERSION
+    protocol_version = "HTTP/1.1"
+
+    # ---------- basic helpers ----------
+    def log_message(self, fmt, *args):
+        sys.stdout.write("[%s] %s %s%s\n" % (
+            time.strftime("%H:%M:%S"), self.client_address[0],
+            self.headers.get("Host", "-") + " ", fmt % args))
+        sys.stdout.flush()
+
+    def _send(self, code, body=b"", ctype="text/plain; charset=utf-8", head_only=False):
+        if isinstance(body, str):
+            body = body.encode("utf-8")
+        self.send_response(code)
+        self.send_header("Content-Type", ctype)
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("Connection", "close")
+        self.end_headers()
+        if not head_only:
+            try:
+                self.wfile.write(body)
+            except (BrokenPipeError, ConnectionResetError):
+                pass
+
+    def _json(self, obj, head_only=False):
+        self._send(200, json.dumps(obj, ensure_ascii=False).encode("utf-8"),
+                   "application/json; charset=utf-8", head_only)
+
+    def _send_file(self, path, head_only=False):
+        ctype, _ = mimetypes.guess_type(path)
+        if path.endswith((".sh", ".conf", ".txt", ".panel", ".init", ".pl")):
+            ctype = "application/octet-stream" if path.endswith(".panel") else "text/plain; charset=utf-8"
+        if not ctype:
+            ctype = "application/octet-stream"
+        size = os.path.getsize(path)
+        self.send_response(200)
+        self.send_header("Content-Type", ctype)
+        self.send_header("Content-Length", str(size))
+        self.send_header("Connection", "close")
+        self.end_headers()
+        if head_only:
+            return
+        try:
+            with open(path, "rb") as f:
+                while True:
+                    chunk = f.read(1024 * 256)
+                    if not chunk:
+                        break
+                    self.wfile.write(chunk)
+        except (BrokenPipeError, ConnectionResetError):
+            pass
+
+    def _clean_path(self, raw):
+        p = urllib.parse.urlsplit(raw).path
+        p = urllib.parse.unquote(p)
+        p = os.path.normpath("/" + p.lstrip("/"))
+        if p.startswith("/.."):
+            return None
+        return p
+
+    # ---------- upstream cache ----------
+    def _fetch_upstream(self, relpath, query=""):
+        """从 UPSTREAM 拉取到本地 root，返回本地路径；失败返回 None。"""
+        if CONF["offline"]:
+            return None
+        relpath = relpath.split("?", 1)[0]
+        url = CONF["upstream"].rstrip("/") + urllib.parse.quote(relpath) + (("?" + query) if query else "")
+        root = CONF["root"]
+        dest = os.path.normpath(os.path.join(root, relpath.lstrip("/")))
+        if not dest.startswith(root + os.sep):
+            return None
+        os.makedirs(os.path.dirname(dest), exist_ok=True)
+        tmp = dest + ".part"
+        self.log_message("cache miss, fetching upstream %s", url)
+        try:
+            req = urllib.request.Request(url, headers={"User-Agent": "PanelLocalMirror/" + VERSION})
+            with urllib.request.urlopen(req, timeout=180) as r, open(tmp, "wb") as f:
+                while True:
+                    chunk = r.read(1024 * 256)
+                    if not chunk:
+                        break
+                    f.write(chunk)
+            if os.path.exists(dest):
+                os.replace(tmp, dest)
+            else:
+                shutil.move(tmp, dest)
+            return dest
+        except Exception as e:
+            self.log_message("upstream fetch failed: %s", e)
+            try:
+                os.path.exists(tmp) and os.remove(tmp)
+            except OSError:
+                pass
+            return None
+
+    # ---------- routing ----------
+    def _route(self, head_only):
+        raw = self.path
+        path = self._clean_path(raw)
+        if path is None:
+            return self._send(400, "bad path", head_only=head_only)
+        low = path.lower()
+        host = (self.headers.get("Host") or "").split(":")[0]
+
+        # ---- 本地授权 / 厂商 API 桩 ----
+        if low == "/api/setupcount":
+            return self._send(200, b"ok", head_only=head_only)
+        if low in ("/api/iscn",):
+            return self._send(200, b"False", head_only=head_only)
+        if low in ("/api/getipaddress", "/api/common/getclientip"):
+            return self._send(200, CONF["ip"].encode(), head_only=head_only)
+        if low == "/api/index/get_time":
+            return self._send(200, str(int(time.time())).encode(), head_only=head_only)
+        if low == "/user/sqyz.php":
+            # 卡密接口：本地一律成功（任何 sqkm 都放行）
+            return self._send(200, "授权成功".encode("utf-8"), head_only=head_only)
+        if low == "/install/update6.sh":
+            return self._send(200, b"#!/bin/bash\necho '[local] vendor auto-update disabled'\nexit 0\n",
+                              "application/x-sh", head_only=head_only)
+        if low == "/api/panel/is_pro":
+            return self._json({"status": True, "msg": "ok", "data": {"is_pro": 1, "pro": 1, "ltd": 1, "endtime": 0}},
+                              head_only)
+        if low == "/api/panel/get_version":
+            return self._json({"status": True, "msg": "ok", "version": "9.0.0", "data": {"version": "9.0.0"}}, head_only)
+        if low.startswith("/api/panel/get_panel_version") or low.startswith("/api/panel/get_stable_panel_version"):
+            return self._json({"status": True, "msg": "ok", "version": "9.0.0", "data": {"version": "9.0.0"}}, head_only)
+        if low == "/api/panel/notpro":
+            return self._send(200, b"ok", head_only=head_only)
+        if low.startswith("/api/panel/getupdatelogs"):
+            return self._json({"status": True, "msg": "ok", "data": []}, head_only)
+        if low == "/__status":
+            return self._json({"ok": True, "root": CONF["root"], "offline": CONF["offline"],
+                               "upstream": CONF["upstream"], "host": host}, head_only)
+
+        # ---- 静态镜像 ----
+        rel = path.lstrip("/")
+        candidate = os.path.normpath(os.path.join(CONF["root"], rel))
+        if candidate.startswith(CONF["root"] + os.sep) and os.path.isfile(candidate):
+            return self._send_file(candidate, head_only=head_only)
+
+        # 目录首页
+        if candidate == CONF["root"] or os.path.isdir(candidate):
+            idx = os.path.join(candidate, "index.html")
+            if os.path.isfile(idx):
+                return self._send_file(idx, head_only=head_only)
+            return self._send(404, "not found", head_only=head_only)
+
+        # ---- 可缓存代理的 BT 安装资源 ----
+        cacheable = low.startswith(("/install/", "/src/", "/site_total/", "/init/", "/plugin/"))
+        if cacheable:
+            query = urllib.parse.urlsplit(raw).query
+            got = self._fetch_upstream(path, query)
+            if got and os.path.isfile(got):
+                return self._send_file(got, head_only=head_only)
+            return self._send(404, "not in local mirror (offline or upstream unavailable): " + path,
+                              head_only=head_only)
+
+        # ---- 其余云端 API：返回安全的本地空桩 ----
+        if low.startswith(("/api/", "/newapi/", "/auth/", "/v2/", "/system/", "/bt_cert")):
+            return self._json({"status": False, "msg": "local offline stub: " + path, "data": None}, head_only)
+        return self._send(404, "not found: " + path, head_only=head_only)
+
+    def do_GET(self):
+        try:
+            self._route(False)
+        except (BrokenPipeError, ConnectionResetError):
+            pass
+
+    def do_HEAD(self):
+        try:
+            self._route(True)
+        except (BrokenPipeError, ConnectionResetError):
+            pass
+
+    def do_POST(self):
+        # 消费请求体（面板大量使用 POST），然后走同一路由
+        try:
+            n = int(self.headers.get("Content-Length") or 0)
+            if n > 0:
+                self.rfile.read(min(n, 64 * 1024 * 1024))
+        except Exception:
+            pass
+        try:
+            self._route(False)
+        except (BrokenPipeError, ConnectionResetError):
+            pass
+
+
+def main():
+    ap = argparse.ArgumentParser(description="Panel local license/mirror server")
+    ap.add_argument("--port", type=int, default=int(os.environ.get("LOCAL_MIRROR_PORT", "18080")))
+    ap.add_argument("--bind", default="127.0.0.1")
+    ap.add_argument("--root", default=os.environ.get("LOCAL_MIRROR_ROOT", DEFAULT_ROOT))
+    ap.add_argument("--upstream", default=os.environ.get("LOCAL_MIRROR_UPSTREAM", UPSTREAM_DEFAULT))
+    ap.add_argument("--ip", default=os.environ.get("LOCAL_MIRROR_IP", "127.0.0.1"))
+    ap.add_argument("--offline", action="store_true", default=os.environ.get("LOCAL_MIRROR_OFFLINE", "") in ("1", "true", "yes"))
+    args = ap.parse_args()
+    CONF.update(root=os.path.abspath(args.root), upstream=args.upstream, offline=args.offline, ip=args.ip)
+    os.makedirs(CONF["root"], exist_ok=True)
+    srv = ThreadingHTTPServer((args.bind, args.port), Handler)
+    srv.daemon_threads = True
+    print("=" * 62)
+    print(" Panel local license/mirror server")
+    print("   listen : http://%s:%d" % (args.bind, args.port))
+    print("   root   : %s" % CONF["root"])
+    print("   mode   : %s" % ("OFFLINE (no upstream)" if CONF["offline"] else "cache-on-miss from " + CONF["upstream"]))
+    print("   mirror : LOCAL_MIRROR=http://%s:%d" % (args.bind, args.port))
+    print("=" * 62)
+    try:
+        srv.serve_forever()
+    except KeyboardInterrupt:
+        print("\nbye")
+
+
+if __name__ == "__main__":
+    main()

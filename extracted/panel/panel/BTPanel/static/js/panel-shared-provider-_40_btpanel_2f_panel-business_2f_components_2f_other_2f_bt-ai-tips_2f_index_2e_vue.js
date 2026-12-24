@@ -1,0 +1,1 @@
+import{nt as e,rt as t}from"./btpanel-panel-business-hooks-lib.js?v=1793936764";var n=`@btpanel/panel-business/components/other/bt-ai-tips/index.vue`,r={...t,default:e};export{n as name,r as provider};

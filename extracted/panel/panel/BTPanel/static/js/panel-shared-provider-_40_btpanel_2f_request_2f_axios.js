@@ -1,0 +1,1 @@
+import{G as e,J as t,W as n,Y as r}from"./btpanel-request-lib.js?v=1793936764";var i=`@btpanel/request/axios`,a={...n,mountErrorCollector:r,useAxios:t,createAxios:e};export{i as name,a as provider};

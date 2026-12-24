@@ -1,0 +1,1 @@
+import{c as e,l as t}from"./btpanel-core-lib.js?v=1793936764";var n=`@btpanel/core/format`,r={...e,getByteUnit:t};export{n as name,r as provider};

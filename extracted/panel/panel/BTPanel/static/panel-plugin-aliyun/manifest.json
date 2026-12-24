@@ -1,0 +1,113 @@
+{
+  "protocol": "btpanel-plugin-esm-v1",
+  "name": "panel_plugin_aliyun",
+  "version": "0.0.0",
+  "entry": "assets/plugin-entry.js?v=2026-11-04T09%3A23%3A33.713Z",
+  "styles": [
+    "assets/plugin-aliyun.css?v=2026-11-04T09%3A23%3A33.713Z"
+  ],
+  "minPanelVersion": "10.0.0",
+  "platformApiVersion": "1",
+  "requiredCapabilities": [
+    "core",
+    "request",
+    "runtime",
+    "feedback.message",
+    "feedback.dialog",
+    "feedback.confirm",
+    "ui.base",
+    "ui.data",
+    "ui.form",
+    "ui.feedback",
+    "ui.other",
+    "panel-business.hooks-tools",
+    "panel-business.services-popup",
+    "panel-extension-runtime"
+  ],
+  "requiredPlatformExposes": [
+    "panel_platform/core",
+    "panel_platform/runtime",
+    "panel_platform/runtime/theme",
+    "panel_platform/runtime/storage",
+    "panel_platform/request",
+    "panel_platform/hooks",
+    "panel_platform/hooks/feedback/dialog",
+    "panel_platform/hooks/charts",
+    "panel_platform/hooks/charts-data-world",
+    "panel_platform/vue-kit/directives",
+    "panel_platform/panel-business/runtime",
+    "panel_platform/panel-business/router",
+    "panel_platform/panel-business/store",
+    "panel_platform/panel-business/store-global",
+    "panel_platform/panel-business/hooks-tools",
+    "panel_platform/panel-business/hooks-form-item",
+    "panel_platform/panel-business/hooks-router-tabs",
+    "panel_platform/panel-business/api-global",
+    "panel_platform/panel-business/components-other",
+    "panel_platform/panel-business/bt-ai-tips",
+    "panel_platform/panel-business/services-popup",
+    "panel_platform/ui/base",
+    "panel_platform/ui/data",
+    "panel_platform/ui/form",
+    "panel_platform/ui/feedback",
+    "panel_platform/ui/navigation",
+    "panel_platform/ui/other",
+    "panel_platform/panel-extension-runtime"
+  ],
+  "sharedContractVersion": "1",
+  "requiredSharedPackages": [
+    "@btpanel/panel-extension-runtime",
+    "element-plus/es",
+    "vue"
+  ],
+  "requiredSharedExports": {
+    "vue": [
+      "createBlock",
+      "createCommentVNode",
+      "createElementBlock",
+      "createElementVNode",
+      "createTextVNode",
+      "createVNode",
+      "defineComponent",
+      "isRef",
+      "normalizeClass",
+      "normalizeStyle",
+      "openBlock",
+      "resolveComponent",
+      "resolveDirective",
+      "toDisplayString",
+      "unref",
+      "vShow",
+      "withCtx",
+      "withDirectives",
+      "withKeys"
+    ]
+  },
+  "requiredSharedDefaults": [
+    "@btpanel/panel-extension-runtime"
+  ],
+  "requiredSharedVersions": {
+    "@btpanel/panel-extension-runtime": "workspace:*",
+    "element-plus/es": "^2.14.0",
+    "vue": "^3.5.0"
+  },
+  "browserCompatibility": {
+    "baseline": "element-plus-2.5",
+    "targets": [
+      "chrome >= 85",
+      "edge >= 85",
+      "firefox >= 79",
+      "safari >= 14.1",
+      "ios_saf >= 14.5"
+    ],
+    "buildTarget": [
+      "chrome85",
+      "edge85",
+      "firefox79",
+      "safari14.1",
+      "ios14.5"
+    ],
+    "module": "esm"
+  },
+  "builtAt": "2026-11-04T09:23:33.713Z"
+}

@@ -1,0 +1,342 @@
+{% set part = pdf_part|default('html') %}
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ title }} - {{ node_name }}</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; color: #181818; font: 14px/1.65 Arial, "Microsoft YaHei", "PingFang SC", sans-serif; overflow-wrap: break-word; }
+    .report { background: #fff; min-width: 0; }
+    .report-nav { display: none; }
+    .brand-mark { display: inline-block; width: 23px; height: 25px; margin-right: 8px; vertical-align: middle; }
+    .brand-mark svg { display: block; width: 100%; height: 100%; }
+    .cover { min-height: 1090px; padding: 24px 28px 60px; }
+    .cover-top { display: table; width: 100%; }
+    .brand, .cover-date { display: table-cell; vertical-align: middle; }
+    .brand { font-weight: 700; }
+    .cover-top .brand-mark { position: relative; top: -1.4px; }
+    .cover-date { color: #a3a3a9; font-size: 12px; text-align: right; }
+    .cover-art { display: block; width: calc(100% + 56px); max-width: none; margin: 128px -28px 0; }
+    .cover-main { margin: 84px 52px 0; }
+    h1 { margin: 0; font-size: 42px; line-height: 1.4; }
+    .cover-subtitle { margin: 16px 0 28px; color: #606168; font-size: 14px; }
+    .cover-subtitle span { margin-left: 22px; }
+    .cover-score { display: inline-block; padding: 9px 22px; border-radius: 3px; background: #050505; color: #fff; font-size: 15px; }
+    .page-header { position: relative; height: 40px; padding: 0 22px; background-color: #000; background-image: url('{{ header_image }}'); background-position: center; background-size: 100% 100%; background-repeat: no-repeat; color: #fff; font-size: 11px; line-height: 40px; }
+    .page-header .brand-mark { width: 21px; height: 23px; position: relative; top: -1.1px; }
+    .header-date { float: right; }
+    .content { display: block; padding: 30px 36px 40px; }
+    section { margin-bottom: 30px; }
+    .overview-section, .protection-section { padding-bottom: 28px; border-bottom: 1px solid #ececef; }
+    h2 { margin: 0 0 24px; font-size: 18px; line-height: 1.4; }
+    h3 { margin: 24px 0 14px; font-size: 13px; line-height: 1.5; }
+    .muted { color: #9b9ba3; font-size: 11px; }
+    .summary { display: table; width: 100%; table-layout: fixed; }
+    .risk-chart, .summary-copy { display: table-cell; vertical-align: top; }
+    .risk-chart { width: 58%; padding: 6px 30px 0 10px; }
+    .risk-strip { display: table; width: 100%; height: 38px; border-spacing: 6px 0; font-size: 0; }
+    .risk-segment { display: table-cell; height: 38px; }
+    .risk-segment i { display: block; min-width: 4px; height: 38px; border-radius: 9px; }
+    .risk-legend { display: table; width: 100%; margin-top: 20px; table-layout: fixed; }
+    .risk-legend div { display: table-cell; font-size: 12px; }
+    .risk-legend i { display: inline-block; width: 6px; height: 6px; margin-right: 7px; border-radius: 50%; }
+    .risk-legend strong { display: block; margin-left: 13px; font-size: 20px; }
+    .critical { color: #a52926; } .high { color: #ed3d37; } .medium { color: #eba232; } .low { color: #e4ba2b; } .unknown { color: #9297a0; }
+    .critical i, i.critical { background: #a52926; } .high i, i.high { background: #ed3d37; } .medium i, i.medium { background: #eba232; } .low i, i.low { background: #f8df61; } .unknown i, i.unknown { background: #b6bbc1; }
+    .summary-copy { padding-left: 8px; }
+    .summary-copy strong { font-size: 16px; }
+    .summary-copy strong b { color: #ed3d37; font-size: 24px; }
+    .summary-copy p { margin: 3px 0 14px; color: #64646b; font-size: 12px; }
+    .summary-copy .muted { margin: 3px 0; color: #a3a3aa; font-size: 10px; }
+    .section-heading { display: table; width: 100%; }
+    .section-heading h2, .section-heading p { display: table-cell; vertical-align: top; padding-bottom: 20px; }
+    .section-heading p { margin: 0; text-align: right; padding-top: 3px; }
+    .protection-grid { margin: 0 -6px; font-size: 0; }
+    .protection-card { display: inline-block; width: 33.333%; padding: 5px 6px; font-size: 12px; vertical-align: top; }
+    .protection-inner { padding: 11px 12px; background: #fafafa; }
+    .protection-inner strong { font-size: 12px; }
+    .status-icon { display: inline-block; width: 14px; height: 14px; margin-right: 6px; border-radius: 50%; color: #fff; font-size: 11px; line-height: 14px; text-align: center; vertical-align: middle; }
+    .status-on { background: #4aa64a; } .status-off { background: #ed3d37; }
+    .status-text { float: right; color: #96969d; font-size: 10px; line-height: 20px; }
+    .detection-grid { font-size: 0; }
+    .detection-card { display: inline-block; width: 50%; padding: 15px 30px 25px; font-size: 12px; vertical-align: top; }
+    .detection-label { margin: 0 0 6px; font-size: 13px; font-weight: 700; }
+    .detection-value { margin: 0 0 18px; }
+    .detection-value strong { font-size: 20px; }
+    .detection-value span { margin-left: 12px; font-size: 10px; color: #606068; }
+    .bar-row { display: table; width: 100%; margin: 5px 0; table-layout: fixed; color: #64646b; font-size: 10px; }
+    .bar-label, .bar-track, .bar-value { display: table-cell; vertical-align: middle; }
+    .bar-label { width: 54px; }
+    .bar-track i { display: block; height: 10px; border-radius: 0 6px 6px 0; }
+    .bar-value { width: 30px; padding-left: 9px; }
+    .homepage-strip { height: 11px; margin: 24px 0 10px; font-size: 0; white-space: nowrap; }
+    .homepage-strip i { display: inline-block; height: 100%; }
+    .homepage-strip i:first-child { border-radius: 4px 0 0 4px; }
+    .homepage-strip i:last-child { border-radius: 0 4px 4px 0; }
+    .homepage-detail { margin: 0; font-size: 10px; color: #64646b; }
+    .detection-card .muted { margin: 15px 0 0; }
+    .detection-rule { display: block; width: 100%; height: 1px; margin: 0 14px 20px; background: #ececef; }
+    .login-section, .risk-section { page-break-before: always; }
+    table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+    thead { display: table-header-group; }
+    tr { page-break-inside: avoid; }
+    th, td { padding: 10px 5px; border-bottom: 1px solid #f0f0f2; font-size: 11px; text-align: center; white-space: nowrap; }
+    th { background: #f7f8fa; color: #92929a; font-weight: 400; }
+    td { color: #55555e; }
+    .login-section th:nth-child(1) { width: 26%; }
+    .login-section th:nth-child(2) { width: 34%; }
+    .login-section th:nth-child(3) { width: 12%; }
+    .login-section th:nth-child(4) { width: 10%; }
+    .login-section th:nth-child(5) { width: 18%; }
+    .login-section h3 { margin: 28px 0 14px; }
+    .risk-section > .muted { margin: -14px 0 18px; }
+    .risk-group-heading { position: relative; page-break-after: avoid; }
+    .risk-group-title { position: relative; margin: 24px 0 4px; padding: 0 64px 12px 14px; border-bottom: 1px solid #ececef; font-size: 13px; }
+    .risk-group-title:before { position: absolute; top: 0; left: 0; width: 3px; height: 18px; background: #4aa64a; content: ''; }
+    .risk-group-count { position: absolute; top: 2px; right: 8px; color: #aaaab1; font-size: 10px; }
+    .risk-card { position: relative; padding: 17px 12px 14px 54px; border-bottom: 1px solid #ededf0; page-break-inside: avoid; }
+    .risk-head { display: table; width: 100%; table-layout: fixed; }
+    .risk-number { position: absolute; top: 19px; left: 12px; width: 26px; height: 28px; border-radius: 2px; background: #f8df61; color: #fff; font-size: 13px; font-weight: 700; line-height: 28px; text-align: center; }
+    .level-4 .risk-number { background: #a52926; } .level-3 .risk-number { background: #ed3d37; } .level-2 .risk-number { background: #eba232; }
+    .risk-title, .risk-level { display: table-cell; vertical-align: top; }
+    .risk-title { padding-right: 12px; font-size: 13px; font-weight: 700; line-height: 1.6; overflow-wrap: anywhere; }
+    .risk-level { width: 56px; text-align: right; }
+    .risk-level span { display: inline-block; padding: 1px 7px; border-radius: 2px; background: #fff1f0; color: #ed3d37; font-size: 10px; white-space: nowrap; }
+    .risk-meta { margin: 4px 0 0; color: #aaaab1; font-size: 10px; line-height: 1.7; }
+    .risk-meta span { margin-right: 18px; }
+    .risk-detail { margin: 7px 0 0; color: #55555e; font-size: 12px; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; }
+    .solution { margin-top: 9px; padding: 12px 16px; border-radius: 3px; background: #f8f8f9; color: #55555e; font-size: 12px; line-height: 1.7; white-space: pre-wrap; overflow-wrap: anywhere; }
+    .solution b { display: block; margin-bottom: 3px; font-size: 11px; }
+    footer { margin-top: 28px; color: #aaaab1; font-size: 10px; text-align: center; }
+    {% if part == 'html' %}
+    body { padding: 48px 32px 100px; background: #fafbfb; }
+    body:before { position: absolute; top: 0; left: 0; width: 100%; height: 190px; background: linear-gradient(90deg, rgba(239, 253, 246, .88), rgba(250, 251, 251, .98)), url('{{ cover_image }}') left 45% / auto 360px no-repeat; content: ''; }
+    .report-layout { position: relative; max-width: 1120px; margin: 0 auto; }
+    .report-title { margin: 0 0 18px; font-size: 20px; line-height: 1.5; }
+    .report { box-shadow: 0 4px 16px rgba(0, 0, 0, .045); }
+    .content { padding: 56px 56px 42px; }
+    .page-header, footer { display: none; }
+    section { margin-bottom: 34px; }
+    .overview-section, .protection-section { padding-bottom: 30px; }
+    .login-section, .risk-section { page-break-before: auto; }
+    .protection-grid, .detection-grid { display: flex; flex-wrap: wrap; }
+    .protection-card { display: flex; }
+    .protection-inner { width: 100%; }
+    .risk-chart { width: 62%; padding-right: 54px; }
+    .risk-strip, .risk-segment, .risk-segment i { height: 42px; }
+    .risk-legend div { color: #64646b; }
+    .risk-legend .critical strong { color: #b51f23; }
+    .risk-legend .high strong { color: #ff292f; }
+    .risk-legend .medium strong { color: #ff9d16; }
+    .risk-legend .low strong { color: #ffd73f; }
+    .critical i, i.critical, .level-4 .risk-number { background: #b51f23; }
+    .high i, i.high, .level-3 .risk-number { background: #ff292f; }
+    .medium i, i.medium, .level-2 .risk-number { background: #ff9d16; }
+    .low i, i.low, .level-1 .risk-number { background: #ffe04e; }
+    .status-on, .risk-group-title:before { background: #20b53e; }
+    .status-off { background: #ff292f; }
+    .detection-grid { padding-bottom: 4px; border-bottom: 1px solid #ececef; }
+    .detection-card { padding: 14px 32px 26px; }
+    .detection-rule { width: 100%; margin: 0 0 20px; }
+    .risk-section { margin-top: 54px; }
+    .summary-copy .protect-days { display: none; }
+    .risk-section > .muted { display: none; }
+    h2[id], h3[id] { scroll-margin-top: 20px; }
+    @media (max-width: 760px) {
+      body { padding: 28px 16px 48px; }
+      .content { padding: 32px 24px; }
+      .risk-chart { padding: 6px 18px 0 0; }
+      .risk-legend div { font-size: 10px; }
+      .risk-legend i { margin-right: 3px; }
+      .risk-legend strong { margin-left: 9px; }
+      .summary-copy strong { font-size: 14px; }
+      .summary-copy p { font-size: 11px; }
+      .protection-card { width: 50%; }
+      .detection-card { padding: 12px 12px 22px; }
+      .risk-card { padding-right: 4px; padding-left: 42px; }
+      .risk-number { left: 2px; }
+      .risk-meta span { margin-right: 10px; }
+    }
+    @media (max-width: 480px) {
+      .content { padding: 28px 16px; }
+      .risk-chart, .summary-copy { display: block; width: 100%; padding: 0; }
+      .summary-copy { margin-top: 22px; }
+      .detection-card { width: 100%; }
+      .protection-card { width: 100%; }
+      .login-section table { table-layout: auto; }
+      th, td { padding: 8px 3px; font-size: 10px; white-space: normal; overflow-wrap: anywhere; }
+    }
+    {% endif %}
+    @media print {
+      body { background: #fff; -webkit-print-color-adjust: exact; }
+      .cover { height: 264mm; min-height: 0; padding: 8px 0 0; }
+      .cover-top { padding: 0 16px; }
+      .cover-art { width: 100%; margin: 30mm 0 0; }
+      .cover-main { margin: 24mm 18mm 0; }
+      h1 { font-size: 38px; }
+      .content { padding: 8px 36px 0; }
+      .page-header, footer { display: none; }
+      h2, h3 { page-break-after: avoid; }
+      .risk-card { padding-top: 16px; padding-bottom: 12px; }
+      .risk-detail, .solution { font-size: 11px; }
+    }
+    {% if part != 'html' %}
+    @page { size: A4; margin: 14mm 0 15mm; }
+    {% endif %}
+    {% if part == 'body' %}
+    @page {
+      @top-center { content: element(report-header); width: 100%; vertical-align: top; }
+      @bottom-center { content: counter(page) '/' counter(pages); font: 9pt Arial; color: #111; }
+    }
+    .page-header { display: block; position: running(report-header); }
+    .risk-card { page-break-inside: auto; }
+    .risk-head, .risk-meta { page-break-inside: avoid; page-break-after: avoid; }
+    .solution b { page-break-after: avoid; }
+    {% endif %}
+    {% if part == 'cover' %}
+    .cover h1 { bookmark-level: none; }
+    {% endif %}
+    {% if part == 'toc' %}
+    body { padding: 70px 54px 0; color: #111; font-size: 15px; line-height: 1.6; }
+    h1 { margin: 0 0 66px; font-size: 34px; bookmark-level: none; }
+    .toc-entry { position: relative; margin-bottom: 22px; border-bottom: 2px dotted #e0e0e4; line-height: 24px; }
+    .toc-entry a { position: relative; bottom: -5px; padding-right: 16px; background: #fff; color: #111; font-weight: 700; text-decoration: none; }
+    .toc-entry .page { position: absolute; right: 0; bottom: -5px; padding-left: 14px; background: #fff; color: #66666e; }
+    .toc-level-3 { margin-left: 28px; margin-bottom: 18px; }
+    .toc-level-3 a { font-size: 13px; font-weight: 400; }
+    {% endif %}
+  </style>
+</head>
+<body>
+{% if part == 'toc' %}
+  <h1>目录</h1>
+  {% for entry in toc_entries %}
+  <div class="toc-entry toc-level-{{ entry.level }}"><a href="#{{ entry.anchor }}">{{ entry.title }}</a><span class="page">{{ entry.page }}</span></div>
+  {% endfor %}
+{% elif part == 'header' %}
+  <div class="page-header"><span class="brand-mark">{% include 'static/logo-green.svg' %}</span><strong>堡塔安全</strong><span class="header-date">{{ generated_at }}</span></div>
+{% else %}
+{% set risk_groups = risk_items|groupby('risk_type') %}
+<div class="report-layout">
+{% if part == 'html' %}
+<h1 class="report-title">{{ title }}</h1>
+{% endif %}
+<div class="report">
+{% if part == 'cover' %}
+  <header class="cover" id="cover">
+    <div class="cover-top"><div class="brand"><span class="brand-mark">{% include 'static/logo-green.svg' %}</span>堡塔安全</div><div class="cover-date">{{ generated_at }}</div></div>
+    <img class="cover-art" src="{{ cover_image }}" alt="服务器安全防护">
+    <div class="cover-main">
+      <h1>{{ title }}</h1>
+      <p class="cover-subtitle">{{ node_name }}<span>IP：{{ node_ip or '--' }}</span></p>
+      <div class="cover-score">当前安全评分 {{ score }}</div>
+    </div>
+  </header>
+{% endif %}
+{% if part in ('html', 'body') %}
+  <div class="page-header"><span class="brand-mark">{% include 'static/logo-green.svg' %}</span><strong>堡塔安全</strong><span class="header-date">{{ generated_at }}</span></div>
+  <main class="content">
+  {% set risk_counts = statistics.risk_count %}
+  {% set risk_total = [risk_counts.critical + risk_counts.high + risk_counts.medium + risk_counts.low, 1]|max %}
+  <section class="overview-section">
+    <h2 id="overview">一、综合安全态势</h2>
+    <div class="summary">
+      <div class="risk-chart">
+        <div class="risk-strip" aria-label="风险等级分布">
+          {% for key in ['critical', 'high', 'medium', 'low'] %}{% if risk_counts[key] %}<span class="risk-segment {{ key }}" style="width:{{ risk_counts[key] * 100 / risk_total }}%"><i></i></span>{% endif %}{% endfor %}
+        </div>
+        <div class="risk-legend">
+          {% for key, label in [('critical', '紧急风险'), ('high', '高风险'), ('medium', '中风险'), ('low', '低风险')] %}
+          <div class="{{ key }}"><span><i></i>{{ label }}</span><strong>{{ risk_counts[key] }}</strong></div>
+          {% endfor %}
+        </div>
+      </div>
+      <div class="summary-copy">
+        <strong>待处理风险 <b>{{ statistics.pending_risk.total }}</b> 项</strong>
+        <p>较昨日变化 {{ statistics.pending_risk.yesterday_difference }} 项，今日已解决 {{ statistics.today_resolved }} 项</p>
+        <p class="muted">漏洞库更新：{{ risk_data.virus_update_time or '--' }}</p>
+        <p class="muted">最近安全扫描：{{ risk_data.risk_scan_time or '--' }}</p>
+        <p class="muted protect-days">累计保护 {{ overview.protect_days }} 天</p>
+      </div>
+    </div>
+  </section>
+  <section class="protection-section">
+    <div class="section-heading"><h2 id="protection">二、防护能力</h2><p class="muted">已开启 {{ protection.values()|select|list|length }} / 6 项防护能力</p></div>
+    <div class="protection-grid">
+      {% for key, name in [('firewall', '系统防火墙'), ('ssh_protection', 'SSH 防护'), ('system_hardening', '系统加固'), ('tamper_protection', '防篡改'), ('intrusion_detection', '入侵检测'), ('auto_backup', '自动备份')] %}
+      <div class="protection-card"><div class="protection-inner"><span class="status-icon {{ 'status-on' if protection[key] else 'status-off' }}">{{ '✓' if protection[key] else '×' }}</span><strong>{{ name }}</strong><span class="status-text">{{ '已开启' if protection[key] else '未开启' }}</span></div></div>
+      {% endfor %}
+    </div>
+  </section>
+  <section>
+    <h2 id="detection">三、检测概览</h2>
+    <div class="detection-grid">
+      <div class="detection-card">
+        <div class="detection-label">WAF 防护</div><p class="detection-value"><strong>{{ overview.waf.blocked_request_total }}</strong> 次累计拦截</p>
+        {% set waf_max = [overview.waf.blocked_request_total, overview.waf.today_blocked_request_count, 1]|max %}
+        {% for label, count, color in [('累计拦截', overview.waf.blocked_request_total, 'high'), ('今日拦截', overview.waf.today_blocked_request_count, 'critical')] %}
+        <div class="bar-row"><span class="bar-label">{{ label }}</span><span class="bar-track"><i class="{{ color }}" style="width:{{ count * 100 / waf_max }}%"></i></span><span class="bar-value">{{ count }}</span></div>
+        {% endfor %}
+      </div>
+      <div class="detection-card">
+        <div class="detection-label">首页风险</div><p class="detection-value"><strong class="high">{{ overview.homepage_risk.score }}</strong> 分<span>待处理 {{ overview.homepage_risk.risk_count }} 项</span></p>
+        {% set home = overview.homepage_risk.risk_counts %}
+        {% set home_total = [home.serious + home.high + home.medium + home.low + home.unknown, 1]|max %}
+        <div class="homepage-strip">{% for key, color in [('serious', 'critical'), ('high', 'high'), ('medium', 'medium'), ('low', 'low'), ('unknown', 'unknown')] %}{% if home[key] %}<i class="{{ color }}" style="width:{{ home[key] * 100 / home_total }}%"></i>{% endif %}{% endfor %}</div>
+        <p class="homepage-detail">紧急 {{ home.serious }} / 高 {{ home.high }} / 中 {{ home.medium }} / 低 {{ home.low }} / 未知 {{ home.unknown }}</p>
+      </div>
+      <span class="detection-rule"></span>
+      <div class="detection-card">
+        <div class="detection-label">木马检测</div>
+        {% set trojan_max = [overview.trojan.high_risk_count, overview.trojan.scanned_file_count, 1]|max %}
+        {% for label, count, color in [('高危', overview.trojan.high_risk_count, 'high'), ('已扫描', overview.trojan.scanned_file_count, 'critical')] %}
+        <div class="bar-row"><span class="bar-label">{{ label }}</span><span class="bar-track"><i class="{{ color }}" style="width:{{ count * 100 / trojan_max }}%"></i></span><span class="bar-value">{{ count }}</span></div>
+        {% endfor %}
+        <p class="muted">最近扫描：{{ overview.trojan.scan_time or '--' }}</p>
+      </div>
+      <div class="detection-card"><div class="detection-label">网站扫描</div><p class="detection-value"><strong>{{ overview.website_scan.risk_count }}</strong> 个风险项</p><p class="muted">最近扫描：{{ overview.website_scan.scan_time or '--' }}</p></div>
+      <span class="detection-rule"></span>
+      <div class="detection-card"><div class="detection-label">基线检查</div><p class="detection-value"><strong>{{ overview.baseline.risk_count }}</strong> 项未通过</p><p class="muted">最近检查：{{ overview.baseline.scan_time or '--' }}</p></div>
+    </div>
+  </section>
+  <section class="login-section">
+    <h2 id="login-records">四、近期登录记录</h2>
+    <h3 id="ssh-logins">4.1 SSH 最近 5 条登录记录</h3>
+    <table><thead><tr><th>IP 地址</th><th>登录时间</th><th>端口</th><th>状态</th><th>用户</th></tr></thead><tbody>
+      {% for item in login_records.ssh %}<tr><td>{{ item.source_ip or '--' }}</td><td>{{ item.login_time or '--' }}</td><td>{{ item.source_port or '--' }}</td><td>{{ '成功' if item.status == 'success' else '失败' }}</td><td>{{ item.username or '--' }}</td></tr>
+      {% else %}<tr><td colspan="5">暂无登录记录</td></tr>{% endfor %}
+    </tbody></table>
+    <h3 id="panel-logins">4.2 宝塔面板最近 5 条登录记录</h3>
+    <table><thead><tr><th>IP 地址</th><th>登录时间</th><th>端口</th><th>状态</th><th>浏览器</th></tr></thead><tbody>
+      {% for item in login_records.panel %}<tr><td>{{ item.source_ip or '--' }}</td><td>{{ item.login_time or '--' }}</td><td>{{ item.source_port or '--' }}</td><td>{{ '成功' if item.status == 'success' else '失败' }}</td><td>{{ item.browser_type or '--' }}</td></tr>
+      {% else %}<tr><td colspan="5">暂无登录记录</td></tr>{% endfor %}
+    </tbody></table>
+  </section>
+  <section class="risk-section">
+    <h2 id="security-events">五、最新安全动态</h2>
+    <p class="muted">共 {{ risk_data.total }} 项，报表展示前 {{ risk_items|length }} 项</p>
+    {% set levels = {4: '紧急', 3: '高风险', 2: '中风险', 1: '低风险'} %}
+    {% for risk_type, items in risk_groups %}
+    <div class="risk-group-heading"><h3 class="risk-group-title" id="risk-group-{{ loop.index }}">{{ risk_type or '未分类' }}</h3><span class="risk-group-count">{{ items|length }} 项</span></div>
+    {% for item in items %}
+    <article class="risk-card level-{{ item.risk_level }}">
+      <span class="risk-number">{{ '%02d' % loop.index }}</span>
+      <div class="risk-head"><span class="risk-title">{{ item.risk_behavior or '--' }}</span><span class="risk-level"><span>{{ levels.get(item.risk_level, '未知') }}</span></span></div>
+      <div class="risk-meta"><span>类型：{{ item.risk_type or '--' }}</span><span>来源 IP：{{ item.source_ip or '--' }}</span><span>发现时间：{{ item.discovery_time or '--' }}</span>{% if item.is_autofix %}<span>支持自动修复</span>{% endif %}</div>
+      {% if item.risk_info.description %}<div class="risk-detail">{{ item.risk_info.description|replace('<br/>', '\n')|replace('<br />', '\n')|replace('<br>', '\n') }}</div>{% endif %}
+      {% if item.risk_info.solution %}<div class="solution"><b>修复建议</b>{{ item.risk_info.solution|replace('<br/>', '\n')|replace('<br />', '\n')|replace('<br>', '\n') }}</div>{% endif %}
+    </article>
+    {% endfor %}
+    {% else %}<p class="muted">暂无安全事件</p>{% endfor %}
+  </section>
+  <footer>堡塔安全 · {{ node_name }} · {{ generated_at }}</footer>
+  </main>
+{% endif %}
+</div>
+</div>
+{% endif %}
+
+</body>
+</html>

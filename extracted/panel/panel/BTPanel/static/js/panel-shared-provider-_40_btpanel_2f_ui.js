@@ -1,0 +1,1 @@
+import{t as e}from"./btpanel-ui-lib.js?v=1793936764";var t=`@btpanel/ui`,n=e;export{t as name,n as provider};

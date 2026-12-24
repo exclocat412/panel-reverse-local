@@ -1,0 +1,1 @@
+import{r as e}from"./rolldown-runtime.js?v=1793936764";import{t}from"./xterm-addon-canvas-lib.js?v=1793936764";var n=e(t()),r=`@xterm/addon-canvas`,i={...n,CanvasAddon:n.CanvasAddon};export{r as name,i as provider};

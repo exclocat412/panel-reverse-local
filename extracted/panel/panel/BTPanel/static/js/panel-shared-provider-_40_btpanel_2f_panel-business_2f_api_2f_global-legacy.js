@@ -1,0 +1,1 @@
+System.register(["./btpanel-panel-business-store-lib-legacy.js?v=1793936764"],function(e,n){var t,i,s,a;return{setters:[function(e){t=e.Dr,i=e.ai,s=e.ar,a=e.ki}],execute:function(){e("name","@btpanel/panel-business/api/global"),e("provider",{...i,getPluginFindInfo:t,saveFileBody:a,getFileContent:s})}}});

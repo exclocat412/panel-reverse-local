@@ -1,0 +1,1 @@
+System.register(["./btpanel-panel-business-components-lib-legacy.js?v=1793936764"],function(e,n){var t,s;return{setters:[function(e){t=e.lt,s=e.ut}],execute:function(){e("name","@btpanel/panel-business/components/extension/bt-log/index.vue"),e("provider",{...s,default:t})}}});

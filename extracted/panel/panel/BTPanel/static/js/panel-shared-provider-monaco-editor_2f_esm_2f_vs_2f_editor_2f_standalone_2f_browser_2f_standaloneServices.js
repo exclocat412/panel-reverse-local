@@ -1,0 +1,1 @@
+import{f as e}from"./monaco-editor-lib.js?v=1793936764";var t=`monaco-editor/esm/vs/editor/standalone/browser/standaloneServices`,n=e;export{t as name,n as provider};

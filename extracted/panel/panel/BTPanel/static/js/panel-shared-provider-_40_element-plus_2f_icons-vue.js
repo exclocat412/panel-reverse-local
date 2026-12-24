@@ -1,0 +1,1 @@
+import{Qt as e,Xt as t,Yt as n,Zt as r,in as i,nn as a,on as o,rn as s}from"./element-plus-lib.js?v=1793936764";var c=`@element-plus/icons-vue`,l={...t,Search:i,Refresh:s,Plus:a,Edit:e,Delete:n,Download:r,Upload:o};export{c as name,l as provider};

@@ -1,0 +1,1 @@
+System.register(["./element-plus-lib-legacy.js?v=1793936764"],function(e,n){var t,r,l,s,i,o,u,c;return{setters:[function(e){t=e.Qt,r=e.Xt,l=e.Yt,s=e.Zt,i=e.in,o=e.nn,u=e.on,c=e.rn}],execute:function(){e("name","@element-plus/icons-vue"),e("provider",{...r,Search:i,Refresh:c,Plus:o,Edit:t,Delete:l,Download:s,Upload:u})}}});
