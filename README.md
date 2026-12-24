@@ -178,3 +178,8 @@ sed -i 's/w(s)>=11?"text-small":"text-base"/"text-base"/g' /www/server/panel/BTP
 - MySQL 5.7 快速失败通常是 `mysql.sh` 的内存门槛：编译安装要求至少 **1560MB 空闲内存**，不足会直接 `exit 1`。日志可在 `/tmp/panelShell.pl` 确认；临时跳过校验 `touch /www/server/panel/install/i_mysql.pl`（内存不足时编译仍可能失败，建议加 swap 或换 MariaDB/升级配置）。
 - Nginx 1.28 长时间后失败通常是系统太旧：当前官方 `nginx.sh` 只对 Debian 10/11/12/13、Ubuntu 18+、CentOS 7+ 等提供极速安装包，Debian 9 会回退到源码编译并失败。**建议使用 Debian 12 或 Ubuntu 22.04/24.04 全新安装**。
 - v2.2 补齐了 `lib.sh`/`nginx.sh`/`mysql.sh` 用到的 `/soft/`、`/tools/`、`/conf/`、`/error/`、`/patch/`、`/rpm/`、`/deb/` 等下载前缀代理，并把下载到的安装脚本里的官方 URL 改写成 `panel-local:18080`。
+
+## 常见问题：Ubuntu 24 安装 MySQL 5.7 报 libaio1 / Set_Centos7_Repo / openssl111 404
+
+v2.3 已修复：本地代理由下载官方 mysql.sh 时自动把 `apt-cache show libaio1` 判断改为 `apt-cache policy ... Candidate`（Ubuntu 24 只有 libaio1t64），并去掉上游脚本误调用的 `Set_Centos7_Repo`；v2.2 起 `/deb/`、`/soft/` 等下载前缀已可正常代理。
+已安装机器只需更新 `/opt/panel-local/local/server.py` 并重启本地服务，然后重试安装。

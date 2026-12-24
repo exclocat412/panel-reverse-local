@@ -39,9 +39,15 @@ SCRIPT_LOCAL = b"http://panel-local:18080"
 
 
 def rewrite_script_bytes(data):
-    """把从官方下载的 .sh/.init 脚本中的官方地址改为本地别名，避免脚本再直连官方。"""
+    """把从官方下载的 .sh/.init 脚本中的官方地址改为本地别名，并修复已知 Ubuntu 24 兼容问题。"""
     if data.startswith(b"#!") and len(data) < 5 * 1024 * 1024:
-        return OFFICIAL_RE.sub(SCRIPT_LOCAL, data)
+        data = OFFICIAL_RE.sub(SCRIPT_LOCAL, data)
+        # Ubuntu 24.04 没有可安装的 libaio1（只有 libaio1t64），但 apt-cache show 可能仍返回成功
+        if b"apt-cache show libaio1" in data:
+            data = data.replace(b"if apt-cache show libaio1 >/dev/null 2>&1; then",
+                                b'if apt-cache policy libaio1 2>/dev/null | grep -qE "Candidate: [0-9]"; then')
+            data = data.replace(b"libaio1 libncurses5", b"libncurses5")
+            data = data.replace(b"    Set_Centos7_Repo\n", b"")
     return data
 VERSION = "1.0"
 
