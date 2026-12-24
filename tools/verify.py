@@ -103,7 +103,13 @@ else:
     check("/install/public.sh 可取", (http("/install/public.sh") or b"").startswith(b"#!/bin/bash"))
     check("/install/src/panel6.zip 可取", (http("/install/src/panel6.zip") or b"").startswith(b"PK"))
     check("/install/update6.sh 为 no-op", b"auto-update disabled" in (http("/install/update6.sh") or b""))
-    check("/panel/get_plugin_list 本地空列表 stub", b'"list": []' in (http("/panel/get_plugin_list") or b""))
+    import json as _json
+    try:
+        _pl = _json.loads(http("/panel/get_plugin_list") or b"{}")
+        _n = len(_pl.get("list") or [])
+    except Exception:
+        _n = 0
+    check("/panel/get_plugin_list 返回非空本地软件列表", _n >= 300, "entries=%d" % _n)
     check("/panel/get_soft_list_status 返回 status true", b'"status": true' in (http("/panel/get_soft_list_status") or b""))
     check("/install/update_panel.sh 不代理官方", http("/install/update_panel.sh") is None)
 

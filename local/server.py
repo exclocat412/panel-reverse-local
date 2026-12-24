@@ -162,8 +162,19 @@ class Handler(BaseHTTPRequestHandler):
                               head_only)
         # ---- 面板插件/软件列表接口（原为厂商云端，现完全本地空列表） ----
         if low == "/panel/get_plugin_list":
-            return self._json({"status": True, "msg": "ok", "list": [], "remarks": {},
-                               "pro": 1, "ltd": 1, "ip": CONF["ip"]}, head_only)
+            # 非空软件列表：原为厂商云端返回，现从本地 mirror/files/panel_plugin_list.json 读取
+            pl_path = os.path.join(CONF["root"], "panel_plugin_list.json")
+            try:
+                with open(pl_path, "r", encoding="utf-8") as f:
+                    return self._send(200, f.read().encode("utf-8"),
+                                      "application/json; charset=utf-8", head_only)
+            except Exception:
+                # 兜底：至少给一个占位条目，避免 get_index_list 因空列表报 401
+                return self._json({"status": True, "msg": "ok", "type": [], "list": [
+                    {"id": 1, "type": 0, "name": "nginx", "title": "Nginx", "ps": "Web server",
+                     "sort": 1, "setup": False, "status": False, "price": 0, "versions": []}
+                ], "remarks": {}, "recommend": [], "m_list": [], "pro": 1, "ltd": 1, "ip": CONF["ip"]},
+                    head_only)
         if low in ("/panel/get_soft_list_status", "/panel/get_soft_list"):
             return self._json({"status": True, "msg": "ok", "title": "", "body": "", "list": []}, head_only)
         if low == "/panel/get_unbinding":

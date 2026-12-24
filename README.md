@@ -63,3 +63,21 @@ python3 tools/verify.py     # 全部 PASS
 - 系统包（apt/yum 仓库）与 PyPI 属于发行版/第三方源，本次没有镜像；完全断网前请预装依赖或自建本地包源。面板的插件市场、云证书、短信/微信等云端增值功能在本地只有空桩，核心面板管理功能不受影响。
 - `svip.btqyb.top` 被替换为 `http://127.0.0.1:18080`；若把 server 放在别的机器，请用 `LOCAL_MIRROR=http://<LAN_IP>:18080` 运行安装器（安装器会把面板内的 `127.0.0.1:18080` 再替换一次），或用 `tools/localize_panel.py ... http://<LAN_IP>:18080` 重打包。
 - 更多细节、覆盖范围与未覆盖项见 [REPORT.md](REPORT.md)。
+
+## 常见问题：面板里提示 “软件列表获取失败(401)!”
+
+原因：本地 `/panel/get_plugin_list` 最初返回空列表，面板首页 `get_index_list` 要求列表非空，否则报 401。
+v1.4 已修复：本地 server 直接返回 `mirror/files/panel_plugin_list.json`（365 个软件条目，已做官方域名改写与账号字段清理）。
+
+已经安装过的机器不用重装，热更新本地服务即可：
+
+```bash
+curl -fsSL -o /opt/panel-local/local/server.py https://raw.githubusercontent.com/exclocat412/panel-reverse-local/main/local/server.py
+curl -fsSL -o /opt/panel-local/mirror/files/panel_plugin_list.json https://raw.githubusercontent.com/exclocat412/panel-reverse-local/main/mirror/files/panel_plugin_list.json
+pkill -f '/opt/panel-local/local/server.py' 2>/dev/null
+nohup python3 /opt/panel-local/local/server.py --port 18080 --root /opt/panel-local/mirror/files >/tmp/panel_local_mirror.log 2>&1 &
+rm -f /www/server/panel/data/plugin_list.json /www/server/panel/data/plugin_bin.pl /www/server/panel/data/plugin_bin.json
+/etc/init.d/bt restart
+```
+
+刷新面板页面即可。
