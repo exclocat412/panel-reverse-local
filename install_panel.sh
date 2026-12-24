@@ -8,7 +8,7 @@
 set -u
 
 KIT_DIR="${PANEL_KIT_DIR:-/opt/panel-local}"
-KIT_VERSION="${PANEL_KIT_VERSION:-v1.7}"
+KIT_VERSION="${PANEL_KIT_VERSION:-v1.8}"
 KIT_URL="${PANEL_KIT_URL:-https://github.com/exclocat412/panel-reverse-local/releases/download/${KIT_VERSION}/panel-local-kit.tar.gz}"
 PORT="${LOCAL_MIRROR_PORT:-18080}"
 LOCAL_MIRROR="${LOCAL_MIRROR:-http://127.0.0.1:${PORT}}"
@@ -88,6 +88,26 @@ if ! up; then
     echo "本地服务启动失败，日志: /tmp/panel_local_mirror.log" >&2
     tail -20 /tmp/panel_local_mirror.log 2>/dev/null >&2
     exit 1
+fi
+
+# ---------- 2b. 注册 systemd 服务（重启后本地服务仍在） ----------
+if [ -d /run/systemd/system ] && command -v systemctl >/dev/null 2>&1; then
+    PY3="$(command -v python3)"
+    cat >/etc/systemd/system/panel-local-mirror.service <<EOF
+[Unit]
+Description=Panel local mirror API
+After=network.target
+
+[Service]
+ExecStart=${PY3} ${KIT_DIR}/local/server.py --port ${PORT} --root ${KIT_DIR}/mirror/files
+Restart=always
+RestartSec=2
+
+[Install]
+WantedBy=multi-user.target
+EOF
+    systemctl daemon-reload >/dev/null 2>&1 || true
+    systemctl enable panel-local-mirror.service >/dev/null 2>&1 || true
 fi
 
 # ---------- 3. 执行本地化安装器 ----------

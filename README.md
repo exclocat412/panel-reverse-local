@@ -102,3 +102,40 @@ echo "$IP" > /www/server/panel/data/iplist.txt
 ```
 
 刷新面板即可。若自动探测到的不是你要显示的公网 IP，把 `IP=$(...)` 那行改成 `IP=你的公网IP`；或启动 server 时加 `--ip 你的公网IP`。
+
+
+## 常见问题：登录面板后安装软件失败
+
+原因：面板软件商店安装 Nginx/MySQL/PHP 等需要从本地服务拉取官方安装脚本（`/install/1/nginx.sh`、`/install/1/lib.sh` 等），安装插件需要代理原厂商的插件包下载接口（`/api/Pluginother/get_file`、`/down/download_plugin`）。v1.8 已补齐：
+
+- `/install/*`（除 `update*`）：按需从 `download.bt.cn` 拉取并缓存到 `mirror/files/`（已预置 nginx/lib/jdk/redis 等脚本）
+- `/api/Pluginother/get_file`、`/down/download_plugin`、`/down/download_plugin_main`、`/api/panel/get_deplist`：流式代理到 `svip.btqyb.top`（数据下载，不上报）
+- `update6.sh`/`update_panel.sh`/`install/update/*` 仍保持 no-op/404，不会从官方拉更新脚本
+
+已安装机器热更新（无需重装）：
+
+```bash
+curl -fsSL -o /opt/panel-local/local/server.py https://raw.githubusercontent.com/exclocat412/panel-reverse-local/main/local/server.py
+pkill -f '/opt/panel-local/local/server.py' 2>/dev/null
+nohup python3 /opt/panel-local/local/server.py --port 18080 --root /opt/panel-local/mirror/files >/tmp/panel_local_mirror.log 2>&1 &
+sleep 1
+```
+
+并建议注册 systemd 服务（否则服务器重启后本地服务不在，软件商店/安装都会失败）：
+
+```bash
+cat >/etc/systemd/system/panel-local-mirror.service <<'EOF'
+[Unit]
+Description=Panel local mirror API
+After=network.target
+[Service]
+ExecStart=/usr/bin/python3 /opt/panel-local/local/server.py --port 18080 --root /opt/panel-local/mirror/files
+Restart=always
+RestartSec=2
+[Install]
+WantedBy=multi-user.target
+EOF
+systemctl daemon-reload && systemctl enable --now panel-local-mirror.service
+```
+
+然后刷新面板重试安装即可。

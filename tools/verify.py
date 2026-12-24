@@ -112,6 +112,7 @@ else:
     check("/panel/get_plugin_list 返回非空本地软件列表", _n >= 300, "entries=%d" % _n)
     check("/panel/get_soft_list_status 返回 status true", b'"status": true' in (http("/panel/get_soft_list_status") or b""))
     check("/install/update_panel.sh 不代理官方", http("/install/update_panel.sh") is None)
+    check("/install/1/nginx.sh 软件安装脚本可取", (http("/install/1/nginx.sh") or b"").startswith(b"#!/bin/bash"))
 
 print("\nRESULT:", "ALL PASS" if ok else "HAS FAILURES")
 sys.exit(0 if ok else 1)

@@ -33,6 +33,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(HERE)
 DEFAULT_ROOT = os.path.join(REPO, "mirror", "files")
 UPSTREAM_DEFAULT = "https://download.bt.cn"
+VENDOR_UPSTREAM = os.environ.get("LOCAL_VENDOR_UPSTREAM", "http://svip.btqyb.top")
 VERSION = "1.0"
 
 CONF = {
@@ -208,8 +209,49 @@ class Handler(BaseHTTPRequestHandler):
                 pass
             return None
 
+    # ---------- vendor download proxy (for plugin store installs) ----------
+    def _proxy_vendor(self, raw, body, head_only):
+        """只代理下载类接口（插件 zip / 部署包列表）到原厂商服务器；不代理任何上报或动态代码接口。"""
+        url = VENDOR_UPSTREAM.rstrip("/") + raw
+        method = "POST" if (body or self.command == "POST") else "GET"
+        headers = {}
+        if self.headers.get("User-Agent"):
+            headers["User-Agent"] = self.headers.get("User-Agent")
+        headers["Accept"] = "*/*"
+        if body:
+            headers["Content-Type"] = self.headers.get("Content-Type", "application/x-www-form-urlencoded")
+        req = urllib.request.Request(url, data=body if body else None, headers=headers, method=method)
+        try:
+            resp = urllib.request.urlopen(req, timeout=180)
+        except Exception as e:
+            self.log_message("vendor proxy failed %s: %s", raw, e)
+            return False
+        try:
+            self.send_response(resp.getcode())
+            for h in ("Content-Type", "Content-Length", "Content-Disposition", "File-size", "Cache-Control"):
+                v = resp.headers.get(h)
+                if v:
+                    self.send_header(h, v)
+            self.send_header("Connection", "close")
+            self.end_headers()
+            if not head_only:
+                while True:
+                    chunk = resp.read(256 * 1024)
+                    if not chunk:
+                        break
+                    try:
+                        self.wfile.write(chunk)
+                    except (BrokenPipeError, ConnectionResetError):
+                        break
+            return True
+        finally:
+            try:
+                resp.close()
+            except Exception:
+                pass
+
     # ---------- routing ----------
-    def _route(self, head_only):
+    def _route(self, head_only, body=b""):
         raw = self.path
         path = self._clean_path(raw)
         if path is None:
@@ -275,8 +317,9 @@ class Handler(BaseHTTPRequestHandler):
         # ---- 可缓存代理的 BT 安装资源 ----
         # 只允许代理安装器必需的资源白名单；update/update_panel.sh 等可执行脚本绝不从官方拉取
         cacheable = (
-            low.startswith(("/install/pyenv/", "/install/src/", "/install/conf/", "/src/", "/site_total/"))
-            or low in ("/install/pip_select.sh", "/net_test")
+            (low.startswith("/install/") and not low.startswith("/install/update"))
+            or low.startswith(("/src/", "/site_total/", "/init/", "/linux/", "/plugin/"))
+            or low in ("/net_test",)
         )
         if cacheable:
             query = urllib.parse.urlsplit(raw).query
@@ -285,6 +328,13 @@ class Handler(BaseHTTPRequestHandler):
                 return self._send_file(got, head_only=head_only)
             return self._send(404, "not in local mirror (offline or upstream unavailable): " + path,
                               head_only=head_only)
+
+        # ---- 插件商店下载（原厂商 svip 域名）代理，让软件/插件安装包可下载 ----
+        if low in ("/api/pluginother/get_file", "/down/download_plugin",
+                   "/down/download_plugin_main", "/api/panel/get_deplist"):
+            if self._proxy_vendor(raw, body, head_only):
+                return
+            return self._json({"status": False, "msg": "vendor download endpoint unavailable"}, head_only)
 
         # ---- 其余云端 API：返回安全的本地空桩 ----
         if low.startswith(("/api/", "/newapi/", "/auth/", "/v2/", "/system/", "/bt_cert")):
@@ -304,15 +354,16 @@ class Handler(BaseHTTPRequestHandler):
             pass
 
     def do_POST(self):
-        # 消费请求体（面板大量使用 POST），然后走同一路由
+        # 读取请求体：插件下载接口需要转发 POST 表单；其它接口消费后走同一路由
+        body = b""
         try:
             n = int(self.headers.get("Content-Length") or 0)
             if n > 0:
-                self.rfile.read(min(n, 64 * 1024 * 1024))
+                body = self.rfile.read(min(n, 16 * 1024 * 1024))
         except Exception:
-            pass
+            body = b""
         try:
-            self._route(False)
+            self._route(False, body)
         except (BrokenPipeError, ConnectionResetError):
             pass
 

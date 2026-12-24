@@ -1,0 +1,177 @@
+#!/bin/sh
+# chkconfig: 2345 56 26
+# description: Redis Service
+# BT_REDIS_UNIFY
+
+### BEGIN INIT INFO
+# Provides:          redis
+# Required-Start:    $all
+# Required-Stop:     $all
+# Default-Start:     2 3 4 5
+# Default-Stop:      0 1 6
+# Short-Description: starts Redis
+# Description:       starts BT-Redis
+### END INIT INFO
+
+# 有 systemd 时统一委托给 systemctl，无 systemd 时回落原始逻辑。
+# 注意：本脚本不再使用 pkill -9 redis-server 粗暴回收，
+#       改为按 /proc/*/exe 精确匹配，避免误杀用户自建实例。
+
+NAME=redis
+BT_UNIT=redis.service
+REDIS_BIN=/www/server/redis/src/redis-server
+CONF=/www/server/redis/redis.conf
+PIDFILE=/www/server/redis/redis.pid
+
+bt_ok() {
+    [ -d /run/systemd/system ] || return 1
+    [ "$(systemctl show -p LoadState $BT_UNIT 2>/dev/null)" = "LoadState=loaded" ] || return 1
+    systemctl show -p PIDFile -p ExecStart $BT_UNIT 2>/dev/null | grep -q "/www/server/redis"
+}
+
+# 按可执行文件路径判定是否存活，不依赖 pid 文件（pid 文件可能被删或残留）
+bt_alive() {
+    for d in /proc/[0-9]*; do
+        if [ "$(readlink -f $d/exe 2>/dev/null)" = "$REDIS_BIN" ]; then
+            echo "${d#/proc/}"
+            return 0
+        fi
+    done
+    return 1
+}
+
+# 回收脱离 systemd 托管的残留实例
+bt_reap() {
+    for d in /proc/[0-9]*; do
+        if [ "$(readlink -f $d/exe 2>/dev/null)" = "$REDIS_BIN" ]; then
+            kill -9 "${d#/proc/}" 2>/dev/null
+        fi
+    done
+    rm -f $PIDFILE
+}
+
+if bt_ok; then
+    case "$1" in
+        start)
+            echo -n "Starting $NAME... "
+            p=$(bt_alive)
+            if systemctl is-active --quiet $BT_UNIT && [ -n "$p" ]; then
+                echo "$NAME (pid $p) already running."
+                exit 1
+            fi
+            systemctl reset-failed $BT_UNIT 2>/dev/null
+            systemctl restart $BT_UNIT || { echo " failed"; exit 1; }
+            echo " done"
+            exit 0
+            ;;
+        stop)
+            echo -n "Stoping $NAME... "
+            p=$(bt_alive)
+            if ! systemctl is-active --quiet $BT_UNIT && [ -z "$p" ]; then
+                echo "$NAME is not running."
+                exit 1
+            fi
+            systemctl stop $BT_UNIT 2>/dev/null
+            systemctl reset-failed $BT_UNIT 2>/dev/null
+            bt_reap
+            echo " done"
+            exit 0
+            ;;
+        status)
+            p=$(bt_alive)
+            if [ -n "$p" ]; then
+                echo "$NAME is running! (pid $p)"
+                exit 0
+            fi
+            echo "$NAME is stopped"
+            exit 0
+            ;;
+        restart|reload)
+            systemctl restart $BT_UNIT
+            exit $?
+            ;;
+        *)
+            echo "Please use start|stop|restart|status as first argument"
+            exit 2
+            ;;
+    esac
+fi
+
+# ==================== 无 systemd 环境：保留原始逻辑 ====================
+ulimit -n 10240
+REDIS_PORT=$(cat $CONF 2>/dev/null | grep port | grep -v '#' | awk '{print $2}')
+REDIS_PASS=$(cat $CONF 2>/dev/null | grep requirepass | grep -v '#' | awk '{print $2}')
+REDIS_HOST=$(cat $CONF 2>/dev/null | grep bind | grep -v '#' | awk '{print $2}')
+if [ "$REDIS_PASS" != "" ]; then
+    REDIS_PASS=" -a $REDIS_PASS"
+fi
+if [ -f "/www/server/redis/start.pl" ]; then
+    STAR_PORT=$(cat /www/server/redis/start.pl)
+else
+    STAR_PORT="6379"
+fi
+EXEC=$REDIS_BIN
+CLIEXEC="/www/server/redis/src/redis-cli -h ${REDIS_HOST} -p ${STAR_PORT}${REDIS_PASS}"
+
+redis_start() {
+    if [ -f "$PIDFILE" ]; then
+        ps -p $(cat ${PIDFILE}) > /dev/null 2>&1
+        if [ $? -ne "0" ]; then
+            rm -f ${PIDFILE}
+        else
+            echo "redis is running! ($(cat ${PIDFILE}))"
+            exit 0
+        fi
+    fi
+    echo "Starting redis server..."
+    sudo -u redis $EXEC $CONF
+    echo ${REDIS_PORT} > /www/server/redis/start.pl
+    echo "Starting redis success!"
+}
+
+redis_status() {
+    if [ -f "$PIDFILE" ]; then
+        ps -p $(cat ${PIDFILE}) > /dev/null 2>&1
+        if [ $? -ne "0" ]; then
+            echo "Redis is not running, buy pid file is exits ${PIDFILE}"
+            exit 1
+        else
+            echo "redis is running! ($(cat ${PIDFILE}))"
+            exit 0
+        fi
+    else
+        echo "redis is stopped"
+        exit 0
+    fi
+}
+
+redis_stop() {
+    echo "Stopping ..."
+    $CLIEXEC shutdown
+    sleep 1
+    if [ -f "$PIDFILE" ]; then
+        kill -9 $(cat ${PIDFILE}) 2>/dev/null
+    fi
+    rm -f ${PIDFILE}
+    echo "Redis stopped"
+}
+
+case "$1" in
+    start)
+        redis_start
+        ;;
+    stop)
+        redis_stop
+        ;;
+    status)
+        redis_status
+        ;;
+    restart|reload)
+        redis_stop
+        sleep 0.3
+        redis_start
+        ;;
+    *)
+        echo "Please use start or stop as first argument"
+        ;;
+esac
