@@ -81,3 +81,24 @@ rm -f /www/server/panel/data/plugin_list.json /www/server/panel/data/plugin_bin.
 ```
 
 刷新面板页面即可。
+
+## 常见问题：面板左上角显示 127.0.0.1 而不是服务器公网 IP
+
+原因：本地 `/api/getIpAddress` 原先固定返回 127.0.0.1，安装器把 `data/iplist.txt` 和 `data/userInfo.json` 的 address 写成了 127.0.0.1。
+v1.5 已修复：`local/server.py` 默认 auto 探测服务器公网 IP（`--ip`/`LOCAL_MIRROR_IP` 可覆盖），安装器末尾会把真实 IP 同步进 iplist.txt 与 userInfo.json。
+
+已安装机器热更新：
+
+```bash
+curl -fsSL -o /opt/panel-local/local/server.py https://raw.githubusercontent.com/exclocat412/panel-reverse-local/main/local/server.py
+pkill -f '/opt/panel-local/local/server.py' 2>/dev/null
+nohup python3 /opt/panel-local/local/server.py --port 18080 --root /opt/panel-local/mirror/files >/tmp/panel_local_mirror.log 2>&1 &
+sleep 2
+IP=$(curl -fsS -m 10 http://127.0.0.1:18080/api/getIpAddress)
+echo "IP=$IP"
+echo "$IP" > /www/server/panel/data/iplist.txt
+[ -f /www/server/panel/data/userInfo.json ] && sed -i -E "s#\"address\": *\"[^\"]*\"#\"address\":\"$IP\"#" /www/server/panel/data/userInfo.json
+/etc/init.d/bt restart
+```
+
+刷新面板即可。若自动探测到的不是你要显示的公网 IP，把 `IP=$(...)` 那行改成 `IP=你的公网IP`；或启动 server 时加 `--ip 你的公网IP`。

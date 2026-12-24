@@ -18,9 +18,11 @@ import argparse
 import json
 import mimetypes
 import os
+import re
 import shutil
 import socket
 import sys
+import threading
 import time
 import urllib.error
 import urllib.parse
@@ -37,8 +39,74 @@ CONF = {
     "root": DEFAULT_ROOT,
     "upstream": UPSTREAM_DEFAULT,
     "offline": False,
-    "ip": "127.0.0.1",
+    "ip": "auto",
+    "_resolved_ip": None,
+    "_ip_lock": threading.Lock(),
 }
+
+IP_CACHE_FILE = "/tmp/panel_local_mirror_ip"
+IP_CACHE_TTL = 3600
+
+
+def _valid_ipv4(ip):
+    try:
+        parts = [int(x) for x in ip.split(".")]
+        return len(parts) == 4 and all(0 <= x <= 255 for x in parts) and parts[0] not in (0, 127)
+    except Exception:
+        return False
+
+
+def get_server_ip():
+    """返回服务器公网 IP：--ip 指定值 > 环境变量 LOCAL_MIRROR_IP > 自动探测（缓存）。"""
+    with CONF["_ip_lock"]:
+        if CONF["_resolved_ip"]:
+            return CONF["_resolved_ip"]
+        configured = (CONF.get("ip") or "").strip()
+        if configured and configured.lower() != "auto":
+            CONF["_resolved_ip"] = configured
+            return configured
+        env_ip = (os.environ.get("LOCAL_MIRROR_IP") or "").strip()
+        if env_ip:
+            CONF["_resolved_ip"] = env_ip
+            return env_ip
+        # 文件缓存（1 小时）
+        try:
+            if os.path.exists(IP_CACHE_FILE) and time.time() - os.path.getmtime(IP_CACHE_FILE) < IP_CACHE_TTL:
+                cached = open(IP_CACHE_FILE, "r").read().strip()
+                if _valid_ipv4(cached):
+                    CONF["_resolved_ip"] = cached
+                    return cached
+        except Exception:
+            pass
+        # 外部回显服务（只取公网 IP，不上报面板数据）
+        for url in ("https://api.ipify.org", "https://4.ipw.cn", "https://ifconfig.me/ip", "https://myip.ipip.net"):
+            try:
+                req = urllib.request.Request(url, headers={"User-Agent": "curl/7.81.0"})
+                with urllib.request.urlopen(req, timeout=3) as r:
+                    text = r.read(300).decode("utf-8", "ignore")
+                m = re.search(r"\b(\d{1,3}(?:\.\d{1,3}){3})\b", text)
+                if m and _valid_ipv4(m.group(1)):
+                    ip = m.group(1)
+                    CONF["_resolved_ip"] = ip
+                    try:
+                        open(IP_CACHE_FILE, "w").write(ip)
+                    except Exception:
+                        pass
+                    return ip
+            except Exception:
+                continue
+        # 兜底：本机默认路由出口地址
+        try:
+            sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+            sock.connect(("8.8.8.8", 80))
+            ip = sock.getsockname()[0]
+            sock.close()
+            if ip and not ip.startswith("127."):
+                CONF["_resolved_ip"] = ip
+                return ip
+        except Exception:
+            pass
+        return "127.0.0.1"
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -151,7 +219,7 @@ class Handler(BaseHTTPRequestHandler):
         if low in ("/api/iscn",):
             return self._send(200, b"False", head_only=head_only)
         if low in ("/api/getipaddress", "/api/common/getclientip"):
-            return self._send(200, CONF["ip"].encode(), head_only=head_only)
+            return self._send(200, get_server_ip().encode(), head_only=head_only)
         if low == "/api/index/get_time":
             return self._send(200, str(int(time.time())).encode(), head_only=head_only)
         if low == "/install/update6.sh":
@@ -253,7 +321,7 @@ def main():
     ap.add_argument("--bind", default="127.0.0.1")
     ap.add_argument("--root", default=os.environ.get("LOCAL_MIRROR_ROOT", DEFAULT_ROOT))
     ap.add_argument("--upstream", default=os.environ.get("LOCAL_MIRROR_UPSTREAM", UPSTREAM_DEFAULT))
-    ap.add_argument("--ip", default=os.environ.get("LOCAL_MIRROR_IP", "127.0.0.1"))
+    ap.add_argument("--ip", default=os.environ.get("LOCAL_MIRROR_IP", "auto"), help="server public IP; default auto-detect")
     ap.add_argument("--offline", action="store_true", default=os.environ.get("LOCAL_MIRROR_OFFLINE", "") in ("1", "true", "yes"))
     args = ap.parse_args()
     CONF.update(root=os.path.abspath(args.root), upstream=args.upstream, offline=args.offline, ip=args.ip)
@@ -266,6 +334,7 @@ def main():
     print("   root   : %s" % CONF["root"])
     print("   mode   : %s" % ("OFFLINE (no upstream)" if CONF["offline"] else "cache-on-miss from " + CONF["upstream"]))
     print("   mirror : LOCAL_MIRROR=http://%s:%d" % (args.bind, args.port))
+    print("   server_ip: %s (auto if not configured)" % CONF["ip"])
     print("=" * 62)
     try:
         srv.serve_forever()

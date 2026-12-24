@@ -1557,6 +1557,13 @@ Install_Main(){
 	Set_Firewall
 
 	Get_Ip_Address
+	# 本地化：把本地服务探测到的服务器公网 IP 写入面板头部显示
+	if [ -n "${ipv4_address}" ]; then
+		echo "${ipv4_address}" > ${setup_path}/server/panel/data/iplist.txt
+		if [ -f ${setup_path}/server/panel/data/userInfo.json ]; then
+			sed -i -E "s#\"address\": *\"[^\"]*\"#\"address\":\"${ipv4_address}\"#" ${setup_path}/server/panel/data/userInfo.json 2>/dev/null || true
+		fi
+	fi
 	echo /www > /var/bt_setupPath.conf
 	Add_lib_Install
 }

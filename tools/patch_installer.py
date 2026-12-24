@@ -71,6 +71,19 @@ def main():
     old_call = "\tSetup_Count ${IDC_CODE}\n"
     assert old_call in s
     s = s.replace(old_call, "\techo /www > /var/bt_setupPath.conf\n", 1)
+    # 4b) 安装末尾：把本地服务探测到的公网 IP 写入 iplist.txt / userInfo.json（修复头部显示 127.0.0.1）
+    old_tail = "\tGet_Ip_Address\n\techo /www > /var/bt_setupPath.conf\n\tAdd_lib_Install\n"
+    hook_ip = (
+        "\t# 本地化：把本地服务探测到的服务器公网 IP 写入面板头部显示\n"
+        "\tif [ -n \"${ipv4_address}\" ]; then\n"
+        "\t\techo \"${ipv4_address}\" > ${setup_path}/server/panel/data/iplist.txt\n"
+        "\t\tif [ -f ${setup_path}/server/panel/data/userInfo.json ]; then\n"
+        "\t\t\tsed -i -E \"s#\\\"address\\\": *\\\"[^\\\"]*\\\"#\\\"address\\\":\\\"${ipv4_address}\\\"#\" ${setup_path}/server/panel/data/userInfo.json 2>/dev/null || true\n"
+        "\t\tfi\n"
+        "\tfi\n"
+    )
+    assert old_tail in s, "Install_Main tail anchor not found"
+    s = s.replace(old_tail, "\tGet_Ip_Address\n" + hook_ip + "\techo /www > /var/bt_setupPath.conf\n\tAdd_lib_Install\n", 1)
 
     # 5) get_node_url：保留安装 wget/curl 的依赖步骤，随后强制返回本地镜像
     old = '\n\n\tif [ -f "/www/node.pl" ];then'
