@@ -8,7 +8,7 @@
 set -u
 
 KIT_DIR="${PANEL_KIT_DIR:-/opt/panel-local}"
-KIT_VERSION="${PANEL_KIT_VERSION:-v1.2}"
+KIT_VERSION="${PANEL_KIT_VERSION:-v1.3}"
 KIT_URL="${PANEL_KIT_URL:-https://github.com/exclocat412/panel-reverse-local/releases/download/${KIT_VERSION}/panel-local-kit.tar.gz}"
 PORT="${LOCAL_MIRROR_PORT:-18080}"
 LOCAL_MIRROR="${LOCAL_MIRROR:-http://127.0.0.1:${PORT}}"
