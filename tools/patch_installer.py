@@ -152,6 +152,9 @@ def main():
     s = re.sub(r'(?:[ \t]*\n|[ \t]*echo -e " "[ \t]*\n)+\Z', '\n', s)
 
 
+    # 8b) 静默 wget 的进度/URL 输出（这些下载都走本地镜像，不需要刷屏）
+    s = re.sub(r'(?m)^(\s*)wget ', r'\1wget -q ', s)
+
     # 9) 残留检查：授权相关一律不得存在
     for kw in ("卡密", "授权", "SetupCount", "Setup_Count", "Set_Ssl", "SSL_PL", "KMXX"):
         assert kw not in s, "residual auth keyword: " + kw

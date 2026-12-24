@@ -468,7 +468,7 @@ Service_Add(){
 		chkconfig --level 2345 bt on
 		Centos9Check=$(cat /etc/redhat-release |grep ' 9')
 		if [ "${Centos9Check}" ];then
-            wget -O /usr/lib/systemd/system/btpanel.service ${download_Url}/init/systemd/btpanel.service
+            wget -q -O /usr/lib/systemd/system/btpanel.service ${download_Url}/init/systemd/btpanel.service
 			systemctl enable btpanel
 		fi		
 	elif [ "${PM}" == "apt-get" ]; then
@@ -538,8 +538,8 @@ Set_Centos8_Repo(){
 	ALIYUN_CHECK=$(cat /etc/motd|grep "Alibaba Cloud ")
 	if [  "${ALIYUN_CHECK}" ] && [ "${is64bit}" == "64" ] && [ ! -f "/etc/yum.repos.d/Centos-vault-8.5.2111.repo" ];then
 		rename '.repo' '.repo.bak' /etc/yum.repos.d/*.repo
-		wget https://mirrors.aliyun.com/repo/Centos-vault-8.5.2111.repo -O /etc/yum.repos.d/Centos-vault-8.5.2111.repo
-		wget https://mirrors.aliyun.com/repo/epel-archive-8.repo -O /etc/yum.repos.d/epel-archive-8.repo
+		wget -q https://mirrors.aliyun.com/repo/Centos-vault-8.5.2111.repo -O /etc/yum.repos.d/Centos-vault-8.5.2111.repo
+		wget -q https://mirrors.aliyun.com/repo/epel-archive-8.repo -O /etc/yum.repos.d/epel-archive-8.repo
 		sed -i 's/mirrors.cloud.aliyuncs.com/url_tmp/g'  /etc/yum.repos.d/Centos-vault-8.5.2111.repo &&  sed -i 's/mirrors.aliyun.com/mirrors.cloud.aliyuncs.com/g' /etc/yum.repos.d/Centos-vault-8.5.2111.repo && sed -i 's/url_tmp/mirrors.aliyun.com/g' /etc/yum.repos.d/Centos-vault-8.5.2111.repo
 		sed -i 's/mirrors.aliyun.com/mirrors.cloud.aliyuncs.com/g' /etc/yum.repos.d/epel-archive-8.repo
 	fi
@@ -968,7 +968,7 @@ EOF
 			chmod -R 700 $pyenv_path/pyenv/bin
 			is_package=$($python_bin -m psutil 2>&1|grep package)
 			if [ "$is_package" = "" ];then
-				wget -O $pyenv_path/pyenv/pip.txt $download_Url/install/pyenv/pip.txt -T 15
+				wget -q -O $pyenv_path/pyenv/pip.txt $download_Url/install/pyenv/pip.txt -T 15
 				$pyenv_path/pyenv/bin/pip install -U pip
 				$pyenv_path/pyenv/bin/pip install -U setuptools==65.5.0
 				$pyenv_path/pyenv/bin/pip install -r $pyenv_path/pyenv/pip.txt
@@ -1046,10 +1046,10 @@ EOF
 	echo "==============================================="
 	if [ "${os_version}" != "" ];then
 		pyenv_file="/www/pyenv.tar.gz"
-		wget -O $pyenv_file $download_Url/install/pyenv/pyenv-${os_type}${os_version}-x${is64bit}.tar.gz -T 20
+		wget -q -O $pyenv_file $download_Url/install/pyenv/pyenv-${os_type}${os_version}-x${is64bit}.tar.gz -T 20
 		if [ "$?" != "0" ];then
 			get_node_url $download_Url
-			wget -O $pyenv_file $download_Url/install/pyenv/pyenv-${os_type}${os_version}-x${is64bit}.tar.gz -T 20
+			wget -q -O $pyenv_file $download_Url/install/pyenv/pyenv-${os_type}${os_version}-x${is64bit}.tar.gz -T 20
 		fi
 		tmp_size=$(du -b $pyenv_file|awk '{print $1}')
 		if [ $tmp_size -lt 703460 ];then
@@ -1080,7 +1080,7 @@ EOF
 	cd /www
 	python_src='/www/python_src.tar.xz'
 	python_src_path="/www/Python-${py_version}"
-	wget -O $python_src $download_Url/src/Python-${py_version}.tar.xz -T 15
+	wget -q -O $python_src $download_Url/src/Python-${py_version}.tar.xz -T 15
 	tmp_size=$(du -b $python_src|awk '{print $1}')
 	if [ $tmp_size -lt 10703460 ];then
 		rm -f $python_src
@@ -1098,8 +1098,8 @@ EOF
 	fi
 	cd ~
 	rm -rf $python_src_path
-	wget -O $pyenv_path/pyenv/bin/activate $download_Url/install/pyenv/activate.panel -T 5
-	wget -O $pyenv_path/pyenv/pip.txt $download_Url/install/pyenv/pip-3.7.16.txt -T 5
+	wget -q -O $pyenv_path/pyenv/bin/activate $download_Url/install/pyenv/activate.panel -T 5
+	wget -q -O $pyenv_path/pyenv/pip.txt $download_Url/install/pyenv/pip-3.7.16.txt -T 5
 	ln -sf $pyenv_path/pyenv/bin/pip3.7 $pyenv_path/pyenv/bin/pip
 	ln -sf $pyenv_path/pyenv/bin/python3.7 $pyenv_path/pyenv/bin/python
 	ln -sf $pyenv_path/pyenv/bin/pip3.7 /usr/bin/btpip
@@ -1110,7 +1110,7 @@ EOF
 	$pyenv_path/pyenv/bin/pip install -U wheel==0.34.2 
 	$pyenv_path/pyenv/bin/pip install -r $pyenv_path/pyenv/pip.txt
 
-	wget -O pip-packs.txt $download_Url/install/pyenv/pip-packs.txt
+	wget -q -O pip-packs.txt $download_Url/install/pyenv/pip-packs.txt
 	echo "正在后台安装pip依赖请稍等.........."
 	PIP_PACKS=$(cat pip-packs.txt)
 	for P_PACK in ${PIP_PACKS};
@@ -1161,12 +1161,12 @@ Install_Bt(){
 		sleep 1
 	fi
 
-	wget -O /etc/init.d/bt ${download_Url}/install/src/bt6.init -T 15
-	wget -O /www/server/panel/install/public.sh ${Btapi_Url}/install/public.sh -T 15
+	wget -q -O /etc/init.d/bt ${download_Url}/install/src/bt6.init -T 15
+	wget -q -O /www/server/panel/install/public.sh ${Btapi_Url}/install/public.sh -T 15
 	echo "=============================================="
 	echo "正在下载面板文件,请稍等..................."
 	echo "=============================================="
-	wget -O panel.zip ${Btapi_Url}/install/src/panel6.zip -T 15
+	wget -q -O panel.zip ${Btapi_Url}/install/src/panel6.zip -T 15
 
 	if [ -f "${setup_path}/server/panel/data/default.db" ];then
 		if [ -d "/${setup_path}/server/panel/old_data" ];then
@@ -1258,12 +1258,12 @@ Install_Bt(){
 	chmod -R +x ${setup_path}/server/panel/script
 	ln -sf /etc/init.d/bt /usr/bin/bt
 	echo "${panelPort}" > ${setup_path}/server/panel/data/port.pl
-	wget -O /etc/init.d/bt ${download_Url}/install/src/bt7.init -T 15
-	wget -O /www/server/panel/init.sh ${download_Url}/install/src/bt7.init -T 15
+	wget -q -O /etc/init.d/bt ${download_Url}/install/src/bt7.init -T 15
+	wget -q -O /www/server/panel/init.sh ${download_Url}/install/src/bt7.init -T 15
 	if [ -f "/www/server/panel/config/default_soft_list.conf" ];then
 		\cp -rpa /www/server/panel/config/default_soft_list.conf /www/server/panel/data/softList.conf
 	else
-		wget -O /www/server/panel/data/softList.conf ${download_Url}/install/conf/softListtls10.conf
+		wget -q -O /www/server/panel/data/softList.conf ${download_Url}/install/conf/softListtls10.conf
 	fi
 
 	rm -rf /www/server/panel/plugin/webssh/
@@ -1653,7 +1653,7 @@ else
 fi 
 
 echo "安装基础网站流量统计程序..."
-wget -O site_new_total.sh ${download_Url}/site_total/install.sh &> /dev/null 
+wget -q -O site_new_total.sh ${download_Url}/site_total/install.sh &> /dev/null 
 bash site_new_total.sh &> /dev/null
 rm -f site_new_total.sh
 echo "安装基础网站流量统计程序完成"
