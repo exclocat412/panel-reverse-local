@@ -66,11 +66,24 @@ with zipfile.ZipFile(pz) as z:
         hit += d.count(b"127.0.0.1:18080")
     check("无厂商域名残留", bad == 0, "hits=%d" % bad)
     check("面板内已写入本地地址", hit >= 120, "127.0.0.1:18080 hits=%d" % hit)
+    off_re = re.compile(rb"https?://(?:[A-Za-z0-9-]+\.)*(?:bt\.cn|aapanel\.com|aapanel\.top)")
+    off_hits = 0
+    for n in z.namelist():
+        if n.endswith("/"):
+            continue
+        off_hits += len(off_re.findall(z.read(n)))
+    check("面板内无官方 bt.cn/aapanel.com URL 残留", off_hits == 0, "hits=%d" % off_hits)
     task = z.read("panel/task.py")
     check("task.py 厂商自动更新已停用", b"vendor auto-update disabled" in task)
     pub = z.read("panel/install/public.sh")
     check("public.sh send_check 已停用", b"send_check(){ return 0; }" in pub)
     check("public.sh get_node_url 指向本地", b'NODE_URL="${LOCAL_MIRROR:-http://127.0.0.1:18080}"' in pub)
+
+print("== 3b. 安装辅助脚本（init/site_total） ==")
+for rel in ("install/src/bt6.init", "install/src/bt7.init", "site_total/install.sh"):
+    p = os.path.join(REPO, "mirror", "files", rel)
+    t = open(p, encoding="utf-8", errors="ignore").read() if os.path.exists(p) else ""
+    check(rel + " 无官方域名/SetupCount", ("bt.cn" not in t and "aapanel.com" not in t and "SetupCount" not in t), "")
 
 print("== 4. 本地服务在线检查（可选） ==")
 def http(path):
@@ -90,6 +103,9 @@ else:
     check("/install/public.sh 可取", (http("/install/public.sh") or b"").startswith(b"#!/bin/bash"))
     check("/install/src/panel6.zip 可取", (http("/install/src/panel6.zip") or b"").startswith(b"PK"))
     check("/install/update6.sh 为 no-op", b"auto-update disabled" in (http("/install/update6.sh") or b""))
+    check("/panel/get_plugin_list 本地空列表 stub", b'"list": []' in (http("/panel/get_plugin_list") or b""))
+    check("/panel/get_soft_list_status 返回 status true", b'"status": true' in (http("/panel/get_soft_list_status") or b""))
+    check("/install/update_panel.sh 不代理官方", http("/install/update_panel.sh") is None)
 
 print("\nRESULT:", "ALL PASS" if ok else "HAS FAILURES")
 sys.exit(0 if ok else 1)

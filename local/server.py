@@ -160,6 +160,14 @@ class Handler(BaseHTTPRequestHandler):
         if low == "/api/panel/is_pro":
             return self._json({"status": True, "msg": "ok", "data": {"is_pro": 1, "pro": 1, "ltd": 1, "endtime": 0}},
                               head_only)
+        # ---- 面板插件/软件列表接口（原为厂商云端，现完全本地空列表） ----
+        if low == "/panel/get_plugin_list":
+            return self._json({"status": True, "msg": "ok", "list": [], "remarks": {},
+                               "pro": 1, "ltd": 1, "ip": CONF["ip"]}, head_only)
+        if low in ("/panel/get_soft_list_status", "/panel/get_soft_list"):
+            return self._json({"status": True, "msg": "ok", "title": "", "body": "", "list": []}, head_only)
+        if low == "/panel/get_unbinding":
+            return self._json({"status": True, "msg": "ok", "data": {}}, head_only)
         if low == "/api/panel/get_version":
             return self._json({"status": True, "msg": "ok", "version": "9.0.0", "data": {"version": "9.0.0"}}, head_only)
         if low.startswith("/api/panel/get_panel_version") or low.startswith("/api/panel/get_stable_panel_version"):
@@ -184,7 +192,11 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(404, "not found", head_only=head_only)
 
         # ---- 可缓存代理的 BT 安装资源 ----
-        cacheable = low.startswith(("/install/", "/src/", "/site_total/", "/init/", "/plugin/"))
+        # 只允许代理安装器必需的资源白名单；update/update_panel.sh 等可执行脚本绝不从官方拉取
+        cacheable = (
+            low.startswith(("/install/pyenv/", "/install/src/", "/install/conf/", "/src/", "/site_total/"))
+            or low in ("/install/pip_select.sh", "/net_test")
+        )
         if cacheable:
             query = urllib.parse.urlsplit(raw).query
             got = self._fetch_upstream(path, query)

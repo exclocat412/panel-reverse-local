@@ -168,3 +168,10 @@ RESULT: ALL PASS
 自检 `python3 tools/verify.py` 新增断言：`patched/install_panel.local.sh` 中不得出现 `卡密`、`授权`、`SetupCount`、`Setup_Count`、`Set_Ssl`、`SSL_PL`、`KMXX`、`Check_Api` 任一关键字；本地服务 `/api/SetupCount` 不再返回 `ok`、`/user/sqyz.php` 返回 404。全部 PASS。
 
 发布资产：`v1.1` 的 `panel-local-kit.tar.gz`（引导脚本默认 `PANEL_KIT_VERSION=v1.1`）。
+
+
+## 9. v1.2 变更：后门审计 + 官方上报彻底切断
+
+详见 [AUDIT.md](AUDIT.md)。要点：
+- 用官方最新 `panel6.zip`（2026-12-23，sha `b61921bc…`）对比厂商包（2026-11-09）：未发现独立后门；厂商改动是解密/去授权/云端改址；但厂商包版本落后，缺少官方近期安全修复。
+- v1.1 仍残留官方上报（bt7.init 延时 SetupCount、ipsModel 上报 IP+serverid 到 www.bt.cn、w-check.bt.cn 上传文件、nps.bt.cn 等）；v1.2 用正则把面板包内所有 `*.bt.cn`/`*.aapanel.com` 的 http(s) 地址、`read_node_host/read_bt_prefix/get_url()` 动态拼接、bt6/bt7.init 与嵌入式节点探测脚本全部改为本地；本地 server 收紧代理白名单并新增插件列表/状态本地桩。自检：官方 URL 残留 0，全部 PASS。

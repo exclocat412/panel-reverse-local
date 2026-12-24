@@ -1,6 +1,6 @@
 # panel-reverse — 宝塔安装器（kx.btqyb.top）破解 + 全本地化套件
 
-> 原始样本：`curl -sSO http://kx.btqyb.top/install/install_panel.sh` 得到的其实是一个 83KB 的 ELF 加密外壳；解密后是 1733 行的「企业版宝塔」重打包安装脚本。本套件已把全部授权校验（卡密、SetupCount、Set_Ssl、Setup_Count）**整段删除**，并把厂商云端控制面全部本地化；完整逆向细节见 [REPORT.md](REPORT.md)。
+> 原始样本：`curl -sSO http://kx.btqyb.top/install/install_panel.sh` 得到的其实是一个 83KB 的 ELF 加密外壳；解密后是 1733 行的「企业版宝塔」重打包安装脚本。本套件已把全部授权校验（卡密、SetupCount、Set_Ssl、Setup_Count）**整段删除**，并把厂商云端 + 官方 bt.cn/aapanel.com 上报接口全部改为本地；完整逆向细节见 [REPORT.md](REPORT.md)，后门/官方上报审计见 [AUDIT.md](AUDIT.md)。
 
 ## 一键安装（和原命令同款，root 下执行）
 

@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-localize_panel.py — 把厂商面板包 panel6.zip 内的云端依赖本地化
+localize_panel.py — 把面板包 panel6.zip 内的厂商 + 官方云端依赖全部本地化
 
 做的事：
-  1. 遍历 zip 内每个文件，把 svip/vip/yz.btqyb.top 替换为本地服务地址
-     (默认 http://127.0.0.1:18080)，剩下的裸主机名也一并替换
+  1. 遍历 zip 内每个文件，把 svip/vip/yz.btqyb.top、所有 *.bt.cn / *.aapanel.com
+     的 http(s) 地址替换为本地服务地址 (默认 http://127.0.0.1:18080)，裸厂商主机名也替换
   2. 停用 vendor 在 panel/task.py 的自动更新：
        os.system("curl -k http://svip.btqyb.top/install/update6.sh|bash &")
   3. 停用 panel/install/public.sh 里的 send_check()（篡改检测 -> 上报 notpro -> exit）
@@ -34,6 +34,8 @@ def main():
     # 裸主机名
     for host in (b"svip.btqyb.top", b"vip.btqyb.top", b"yz.btqyb.top"):
         url_repls.append((host, host_b))
+    # 官方 bt.cn / aapanel.com 的全部 http(s) 地址 -> 本地（含 www/api/download/节点/上报域名）
+    official_re = re.compile(rb"https?://(?:[A-Za-z0-9-]+\.)*(?:bt\.cn|aapanel\.com|aapanel\.top)(?::\d+)?")
 
     autoupd_old = b'os.system("curl -k http://svip.btqyb.top/install/update6.sh|bash &")'
     autoupd_new = b'pass  # local patch: vendor auto-update disabled'
@@ -65,6 +67,27 @@ def main():
                 if k:
                     data = data.replace(a, b)
                     n += k
+            # 3) 官方 bt.cn / aapanel.com 全部指向本地
+            data, k = official_re.subn(local_b, data)
+            n += k
+            # 3b) public.py 里用裸主机名动态拼 URL 的入口也强制指向本地
+            if item.filename == "panel/class/public.py":
+                anchor = b"def read_node_host():\n    default_map = {"
+                if anchor in data:
+                    locmap = (b'def read_node_host():\n'
+                              b'    return {"api-node": {"url": "' + host_b + b'", "name": "local"}, '
+                              b'"www-node": {"url": "' + host_b + b'", "name": "local"}, '
+                              b'"down-node": {"url": "' + host_b + b'", "name": "local"}}\n'
+                              b'    default_map = {')
+                    data = data.replace(anchor, locmap, 1)
+                    data = data.replace(b'return "https://" + node_host_map', b'return "http://" + node_host_map')
+                    data = data.replace(b'return "https://{}".format(down_url)', b'return "http://{}".format(down_url)')
+                    n += 1
+                # CheckMyCnf 嵌入式节点探测脚本中的官方节点 IP/主机名也指向本地
+                for a, b in ((b"CN='dg2.bt.cn'", b"CN='127.0.0.1'"), (b"HK='download.bt.cn'", b"HK='127.0.0.1'"),
+                             (b"HK2='103.224.251.67'", b"HK2='127.0.0.1'"), (b"US='128.1.164.196'", b"US='127.0.0.1'")):
+                    if a in data:
+                        data = data.replace(a, b); n += 1
             stats["files"] += 1
             if data != orig:
                 stats["changed"] += 1
