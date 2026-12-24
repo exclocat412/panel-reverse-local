@@ -48,6 +48,16 @@ def main():
             orig = data
             n = 0
             # 1) 指定文件的安全改动
+            if item.filename == "panel/BTPanel/static/js/layout.js":
+                _o = b'class:_([`flex leading-normal truncate font-600 w-[15rem] pl-[.8rem]`,v(a)>=11?`text-small`:`text-base`])'
+                _n = b'class:_([`flex leading-normal truncate font-600 w-[15rem] pl-[.8rem] text-base`])'
+                if _o in data:
+                    data = data.replace(_o, _n, 1); n += 1
+            if item.filename == "panel/BTPanel/static/js/layout-legacy.js":
+                _o = b'class:b(["flex leading-normal truncate font-600 w-[15rem] pl-[.8rem]",w(s)>=11?"text-small":"text-base"])'
+                _n = b'class:b(["flex leading-normal truncate font-600 w-[15rem] pl-[.8rem] text-base"])'
+                if _o in data:
+                    data = data.replace(_o, _n, 1); n += 1
             if item.filename == "panel/task.py":
                 if autoupd_old in data:
                     data = data.replace(autoupd_old, autoupd_new)

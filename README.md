@@ -159,3 +159,16 @@ sleep 1
 ```
 
 说明：`panel-local` 只是 `127.0.0.1` 的别名，避免界面和日志里出现回环 IP；本机服务仍只监听回环，不对外暴露。
+
+## 常见问题：左上角服务器 IP 字体偏小
+
+官方前端在 IP 长度 ≥ 11 时会套 `text-small`（12px），所以 `198.84.102.68` 这类长 IP 字号比 `127.0.0.1` 小。v2.1 已改为固定 `text-base`（14px，与截图一致）。
+
+已安装机器热更新（无需重装）：
+
+```bash
+sed -i 's/v(a)>=11?`text-small`:`text-base`/text-base/g' /www/server/panel/BTPanel/static/js/layout.js
+sed -i 's/w(s)>=11?"text-small":"text-base"/"text-base"/g' /www/server/panel/BTPanel/static/js/layout-legacy.js
+```
+
+然后浏览器 Ctrl+F5 强制刷新（清掉旧 JS 缓存）。
