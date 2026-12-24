@@ -63,9 +63,9 @@ with zipfile.ZipFile(pz) as z:
             continue
         d = z.read(n)
         bad += d.count(b"svip.btqyb.top") + d.count(b"vip.btqyb.top") + d.count(b"yz.btqyb.top")
-        hit += d.count(b"127.0.0.1:18080")
+        hit += d.count(b"panel-local:18080")
     check("无厂商域名残留", bad == 0, "hits=%d" % bad)
-    check("面板内已写入本地地址", hit >= 120, "127.0.0.1:18080 hits=%d" % hit)
+    check("面板内已写入本地地址", hit >= 120, "panel-local:18080 hits=%d" % hit)
     off_re = re.compile(rb"https?://(?:[A-Za-z0-9-]+\.)*(?:bt\.cn|aapanel\.com|aapanel\.top)")
     off_hits = 0
     for n in z.namelist():
@@ -77,7 +77,7 @@ with zipfile.ZipFile(pz) as z:
     check("task.py 厂商自动更新已停用", b"vendor auto-update disabled" in task)
     pub = z.read("panel/install/public.sh")
     check("public.sh send_check 已停用", b"send_check(){ return 0; }" in pub)
-    check("public.sh get_node_url 指向本地", b'NODE_URL="${LOCAL_MIRROR:-http://127.0.0.1:18080}"' in pub)
+    check("public.sh get_node_url 指向本地", b'NODE_URL="${LOCAL_MIRROR:-http://panel-local:18080}"' in pub)
 
 print("== 3b. 安装辅助脚本（init/site_total） ==")
 for rel in ("install/src/bt6.init", "install/src/bt7.init", "site_total/install.sh"):

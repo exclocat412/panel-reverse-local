@@ -4,7 +4,7 @@
 import re
 import sys
 
-LOCAL = "http://127.0.0.1:18080"
+LOCAL = "http://panel-local:18080"
 
 
 def main():

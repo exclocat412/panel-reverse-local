@@ -5,7 +5,7 @@ localize_panel.py — 把面板包 panel6.zip 内的厂商 + 官方云端依赖�
 
 做的事：
   1. 遍历 zip 内每个文件，把 svip/vip/yz.btqyb.top、所有 *.bt.cn / *.aapanel.com
-     的 http(s) 地址替换为本地服务地址 (默认 http://127.0.0.1:18080)，裸厂商主机名也替换
+     的 http(s) 地址替换为本地服务地址 (默认 http://panel-local:18080，需 /etc/hosts 指向本机)，裸厂商主机名也替换
   2. 停用 vendor 在 panel/task.py 的自动更新：
        os.system("curl -k http://svip.btqyb.top/install/update6.sh|bash &")
   3. 停用 panel/install/public.sh 里的 send_check()（篡改检测 -> 上报 notpro -> exit）
@@ -17,7 +17,7 @@ import re
 import sys
 import zipfile
 
-LOCAL_DEFAULT = "http://127.0.0.1:18080"
+LOCAL_DEFAULT = "http://panel-local:18080"
 
 
 def main():

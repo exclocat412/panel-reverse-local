@@ -8,17 +8,17 @@
 if [ -f /usr/bin/curl ];then curl -sSO https://raw.githubusercontent.com/exclocat412/panel-reverse-local/main/install_panel.sh;else wget -O install_panel.sh https://raw.githubusercontent.com/exclocat412/panel-reverse-local/main/install_panel.sh;fi;chmod +x install_panel.sh && ./install_panel.sh
 ```
 
-引导脚本会自动下载 release 套件 `panel-local-kit.tar.gz` 到 `/opt/panel-local`，启动本地镜像服务 `127.0.0.1:18080`，再执行无授权版安装器。可自定义：`PANEL_KIT_DIR=/opt/panel-local LOCAL_MIRROR_PORT=18080 ./install_panel.sh -y`。
+引导脚本会自动下载 release 套件 `panel-local-kit.tar.gz` 到 `/opt/panel-local`，启动本地镜像服务 `panel-local:18080`，再执行无授权版安装器。可自定义：`PANEL_KIT_DIR=/opt/panel-local LOCAL_MIRROR_PORT=18080 ./install_panel.sh -y`。
 
 ## 一分钟使用（目标 Linux，root）
 
 ```bash
 # 0) 将整个 panel-reverse 目录拷到目标机，例如 /opt/panel-local
 cd /opt/panel-local
-# 1) 启动本地镜像服务（默认 127.0.0.1:18080；只想用已有本地文件可加 --offline）
+# 1) 启动本地镜像服务（默认 panel-local:18080；只想用已有本地文件可加 --offline）
 python3 local/server.py --port 18080 --root mirror/files &
 # 2) 跑本地化安装器（脚本内已无任何授权/卡密校验代码）
-LOCAL_MIRROR=http://127.0.0.1:18080 bash patched/install_panel.local.sh -y
+LOCAL_MIRROR=http://panel-local:18080 bash patched/install_panel.local.sh -y
 # 或一键：sudo bash run_install.sh -y
 ```
 
@@ -27,7 +27,7 @@ LOCAL_MIRROR=http://127.0.0.1:18080 bash patched/install_panel.local.sh -y
 
 ## 本地服务做了什么
 
-`local/server.py`（纯标准库，Python 3）监听 `127.0.0.1:18080`，只做镜像与兼容桩（**不含任何授权/卡密接口**）：
+`local/server.py`（纯标准库，Python 3）监听 `panel-local:18080`，只做镜像与兼容桩（**不含任何授权/卡密接口**）：
 
 - 健康检查：`/__status` → `{"ok": true, ...}`（引导脚本用它判断服务是否就绪）
 - 安装器所需信息桩：`/api/isCN`→`False`、`/api/index/get_time`、`/api/getIpAddress` 等
@@ -61,7 +61,7 @@ python3 tools/verify.py     # 全部 PASS
 ## 注意
 
 - 系统包（apt/yum 仓库）与 PyPI 属于发行版/第三方源，本次没有镜像；完全断网前请预装依赖或自建本地包源。面板的插件市场、云证书、短信/微信等云端增值功能在本地只有空桩，核心面板管理功能不受影响。
-- `svip.btqyb.top` 被替换为 `http://127.0.0.1:18080`；若把 server 放在别的机器，请用 `LOCAL_MIRROR=http://<LAN_IP>:18080` 运行安装器（安装器会把面板内的 `127.0.0.1:18080` 再替换一次），或用 `tools/localize_panel.py ... http://<LAN_IP>:18080` 重打包。
+- `svip.btqyb.top` 被替换为 `http://panel-local:18080`；若把 server 放在别的机器，请用 `LOCAL_MIRROR=http://<LAN_IP>:18080` 运行安装器（安装器会把面板内的 `panel-local:18080` 再替换一次），或用 `tools/localize_panel.py ... http://<LAN_IP>:18080` 重打包。
 - 更多细节、覆盖范围与未覆盖项见 [REPORT.md](REPORT.md)。
 
 ## 常见问题：面板里提示 “软件列表获取失败(401)!”
@@ -94,7 +94,7 @@ curl -fsSL -o /opt/panel-local/local/server.py https://raw.githubusercontent.com
 pkill -f '/opt/panel-local/local/server.py' 2>/dev/null
 nohup python3 /opt/panel-local/local/server.py --port 18080 --root /opt/panel-local/mirror/files >/tmp/panel_local_mirror.log 2>&1 &
 sleep 2
-IP=$(curl -fsS -m 10 http://127.0.0.1:18080/api/getIpAddress)
+IP=$(curl -fsS -m 10 http://panel-local:18080/api/getIpAddress)
 echo "IP=$IP"
 echo "$IP" > /www/server/panel/data/iplist.txt
 [ -f /www/server/panel/data/userInfo.json ] && sed -i -E "s#\"address\": *\"[^\"]*\"#\"address\":\"$IP\"#" /www/server/panel/data/userInfo.json
@@ -139,3 +139,23 @@ systemctl daemon-reload && systemctl enable --now panel-local-mirror.service
 ```
 
 然后刷新面板重试安装即可。
+
+## 常见问题：日志/面板里出现很多 127.0.0.1:18080
+
+v2.0 起本地服务地址统一改用主机别名 `panel-local:18080`（引导脚本自动写入 `/etc/hosts`：`127.0.0.1 panel-local`，服务仍只监听本机），安装器、面板源码、插件列表、init 脚本里都不再出现 `127.0.0.1:18080`。
+
+已安装机器迁移（root）：
+
+```bash
+grep -qE '[[:space:]]panel-local([[:space:]]|$)' /etc/hosts || echo '127.0.0.1 panel-local' >> /etc/hosts
+curl -fsSL -o /opt/panel-local/local/server.py https://raw.githubusercontent.com/exclocat412/panel-reverse-local/main/local/server.py
+grep -rIl '127\.0\.0\.1:18080' /opt/panel-local /www/server/panel 2>/dev/null | while IFS= read -r f; do
+  sed -i 's#127\.0\.0\.1:18080#panel-local:18080#g' "$f"
+done
+pkill -f '/opt/panel-local/local/server.py' 2>/dev/null
+nohup python3 /opt/panel-local/local/server.py --port 18080 --root /opt/panel-local/mirror/files >/tmp/panel_local_mirror.log 2>&1 &
+sleep 1
+/etc/init.d/bt restart
+```
+
+说明：`panel-local` 只是 `127.0.0.1` 的别名，避免界面和日志里出现回环 IP；本机服务仍只监听回环，不对外暴露。

@@ -2,13 +2,13 @@
 # =====================================================================
 # 本地化宝塔安装器 — 一键引导脚本（替代 kx.btqyb.top 那条命令）
 # 流程：下载本地化套件 release -> 解压到 /opt/panel-local
-#       -> 启动本地镜像服务 127.0.0.1:18080 -> 执行 patched 安装器（已删除全部授权校验）
+#       -> 启动本地镜像服务（别名 panel-local:18080 -> 127.0.0.1）-> 执行 patched 安装器
 # 用法： ./install_panel.sh  [-y] [其它原安装器参数]
 # =====================================================================
 set -u
 
 KIT_DIR="${PANEL_KIT_DIR:-/opt/panel-local}"
-KIT_VERSION="${PANEL_KIT_VERSION:-v1.9}"
+KIT_VERSION="${PANEL_KIT_VERSION:-v2.0}"
 KIT_URL="${PANEL_KIT_URL:-https://github.com/exclocat412/panel-reverse-local/releases/download/${KIT_VERSION}/panel-local-kit.tar.gz}"
 PORT="${LOCAL_MIRROR_PORT:-18080}"
 LOCAL_MIRROR="${LOCAL_MIRROR:-http://127.0.0.1:${PORT}}"
@@ -16,6 +16,11 @@ LOCAL_MIRROR="${LOCAL_MIRROR:-http://127.0.0.1:${PORT}}"
 if [ "$(id -u)" != "0" ]; then
     echo "请使用 root 权限执行本脚本。" >&2
     exit 1
+fi
+
+# 本地服务使用别名 panel-local（/etc/hosts 指向 127.0.0.1），日志/UI 中不再出现 127.0.0.1 地址
+if ! grep -qE '[[:space:]]panel-local([[:space:]]|$)' /etc/hosts 2>/dev/null; then
+    echo '127.0.0.1 panel-local' >> /etc/hosts 2>/dev/null || true
 fi
 
 # ---------- 基础工具：curl / wget ----------

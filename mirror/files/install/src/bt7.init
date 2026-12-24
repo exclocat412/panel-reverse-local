@@ -149,7 +149,7 @@ panel_start()
                         auth_path=$(cat $panel_path/data/admin_path.pl)
                 fi
                 if [ "$address" = "" ];then
-                        address=$(curl -sS --connect-timeout 10 -m 60 http://127.0.0.1:18080/Api/getIpAddress)
+                        address=$(curl -sS --connect-timeout 10 -m 60 http://panel-local:18080/Api/getIpAddress)
                 fi
                 if [ "$auth_path" == "/" ];then
                         auth_path=/login
@@ -421,11 +421,11 @@ case "$1" in
                 ipv4_address=""
                 ipv6_address=""
                 if [ "$address" = "" ];then
-                        ipv4_address=$(curl -4 -sS --connect-timeout 4 -m 5 http://127.0.0.1:18080/Api/getIpAddress 2>&1)
+                        ipv4_address=$(curl -4 -sS --connect-timeout 4 -m 5 http://panel-local:18080/Api/getIpAddress 2>&1)
                         if [ -z "${ipv4_address}" ];then
-                                ipv4_address=$(curl -4 -sS --connect-timeout 4 -m 5 http://127.0.0.1:18080/Api/getIpAddress 2>&1)
+                                ipv4_address=$(curl -4 -sS --connect-timeout 4 -m 5 http://panel-local:18080/Api/getIpAddress 2>&1)
                                 if [ -z "${ipv4_address}" ];then
-                                        ipv4_address=$(curl -4 -sS --connect-timeout 4 -m 5 http://127.0.0.1:18080/api/common/getClientIP 2>&1)
+                                        ipv4_address=$(curl -4 -sS --connect-timeout 4 -m 5 http://panel-local:18080/api/common/getClientIP 2>&1)
                                 fi
                         fi
                         IPV4_REGEX="^([0-9]{1,3}\.){3}[0-9]{1,3}$"
@@ -433,7 +433,7 @@ case "$1" in
                                 ipv4_address=""
                         fi
 
-                        ipv6_address=$(curl -6 -sS --connect-timeout 4 -m 5 http://127.0.0.1:18080/Api/getIpAddress 2>&1)
+                        ipv6_address=$(curl -6 -sS --connect-timeout 4 -m 5 http://panel-local:18080/Api/getIpAddress 2>&1)
                         IPV6_REGEX="^([0-9a-fA-F]{1,4}:){7}[0-9a-fA-F]{1,4}$"
                         if ! [[ $ipv6_address =~ $IPV6_REGEX ]]; then
                                 ipv6_address=""

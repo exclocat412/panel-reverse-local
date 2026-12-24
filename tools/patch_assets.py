@@ -5,7 +5,7 @@
 import os, re, sys
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ROOT = os.path.join(REPO, "mirror", "files")
-LOCAL = os.environ.get("LOCAL_MIRROR", "http://127.0.0.1:18080")
+LOCAL = os.environ.get("LOCAL_MIRROR", "http://panel-local:18080")
 pat = re.compile(r"https?://(?:[A-Za-z0-9-]+\.)*(?:bt\.cn|aapanel\.com|aapanel\.top)(?::\d+)?")
 for rel in ("install/src/bt6.init", "install/src/bt7.init", "site_total/install.sh"):
     p = os.path.join(ROOT, rel)
@@ -14,6 +14,7 @@ for rel in ("install/src/bt6.init", "install/src/bt7.init", "site_total/install.
     s = open(p, "r", encoding="utf-8", errors="ignore").read()
     n = len(pat.findall(s))
     s = pat.sub(LOCAL, s)
+    s = s.replace("http://127.0.0.1:18080", LOCAL)
     # 彻底去掉 SetupCount 上报调用（原为 at now + 5 minutes 延时 curl）
     lines = []
     removed = 0

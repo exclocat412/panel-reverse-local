@@ -17,7 +17,7 @@ import os
 import re
 import sys
 
-LOCAL_MIRROR_DEFAULT = "http://127.0.0.1:18080"
+LOCAL_MIRROR_DEFAULT = "http://panel-local:18080"
 
 
 def main():
@@ -128,8 +128,8 @@ def main():
         unzip_line
         + "\t# >>> 本地化：把面板内的厂商域名全部指向本地镜像服务 <<<\n"
         + "\tif [ -d \"${setup_path}/server/panel\" ] && [ -n \"${LOCAL_MIRROR}\" ]; then\n"
-        + "\t\tgrep -rIlE 'svip\\.btqyb\\.top|vip\\.btqyb\\.top|yz\\.btqyb\\.top|127\\.0\\.0\\.1:18080' \"${setup_path}/server/panel\" 2>/dev/null | while IFS= read -r f; do\n"
-        + "\t\t\tsed -i -E \"s#https?://(svip|vip|yz)\\.btqyb\\.top#${LOCAL_MIRROR}#g; s#http://127\\.0\\.0\\.1:18080#${LOCAL_MIRROR}#g\" \"$f\" 2>/dev/null || true\n"
+        + "\t\tgrep -rIlE 'svip\\.btqyb\\.top|vip\\.btqyb\\.top|yz\\.btqyb\\.top|127\\.0\\.0\\.1:18080|panel-local:18080' \"${setup_path}/server/panel\" 2>/dev/null | while IFS= read -r f; do\n"
+        + "\t\t\tsed -i -E \"s#https?://(svip|vip|yz)\\.btqyb\\.top#${LOCAL_MIRROR}#g; s#http://(127\\.0\\.0\\.1|panel-local):18080#${LOCAL_MIRROR}#g\" \"$f\" 2>/dev/null || true\n"
         + "\t\tdone\n"
         + "\tfi\n"
     )

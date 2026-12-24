@@ -7,7 +7,7 @@ clear
 
 
 # ==================== 本地化补丁 ====================
-LOCAL_MIRROR="${LOCAL_MIRROR:-http://127.0.0.1:18080}"
+LOCAL_MIRROR="${LOCAL_MIRROR:-http://panel-local:18080}"
 Btapi_Url="${LOCAL_MIRROR}"
 SET_SSL=true
 # ====================================================
@@ -1219,8 +1219,8 @@ Install_Bt(){
 	unzip -o panel.zip -d ${setup_path}/server/ > /dev/null
 	# >>> 本地化：把面板内的厂商域名全部指向本地镜像服务 <<<
 	if [ -d "${setup_path}/server/panel" ] && [ -n "${LOCAL_MIRROR}" ]; then
-		grep -rIlE 'svip\.btqyb\.top|vip\.btqyb\.top|yz\.btqyb\.top|127\.0\.0\.1:18080' "${setup_path}/server/panel" 2>/dev/null | while IFS= read -r f; do
-			sed -i -E "s#https?://(svip|vip|yz)\.btqyb\.top#${LOCAL_MIRROR}#g; s#http://127\.0\.0\.1:18080#${LOCAL_MIRROR}#g" "$f" 2>/dev/null || true
+		grep -rIlE 'svip\.btqyb\.top|vip\.btqyb\.top|yz\.btqyb\.top|127\.0\.0\.1:18080|panel-local:18080' "${setup_path}/server/panel" 2>/dev/null | while IFS= read -r f; do
+			sed -i -E "s#https?://(svip|vip|yz)\.btqyb\.top#${LOCAL_MIRROR}#g; s#http://(127\.0\.0\.1|panel-local):18080#${LOCAL_MIRROR}#g" "$f" 2>/dev/null || true
 		done
 	fi
 

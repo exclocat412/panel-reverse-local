@@ -4,12 +4,12 @@
 server.py — 本地镜像 + 面板 API 兼容服务（替代 vip/yz/svip.btqyb.top 以及 BT 下载节点）
 安装器已删除全部授权/卡密校验：本服务不再提供 SetupCount、卡密等授权接口，只做镜像与兼容桩。
 
-监听默认 127.0.0.1:18080。所有厂商 API 都返回本地固定值；静态文件来自
+监听默认 panel-local:18080。所有厂商 API 都返回本地固定值；静态文件来自
 mirror/files/；缺失的 /install/... /src/... /site_total/... 文件在
 --proxy-cache（默认开启）时从 UPSTREAM 拉取一次并落盘，之后完全离线。
 
 用法:
-  python3 local/server.py                 # 127.0.0.1:18080，在线缓存模式
+  python3 local/server.py                 # panel-local:18080，在线缓存模式
   python3 local/server.py --offline       # 不访问外网（缺文件直接 404）
   python3 local/server.py --port 80       # 配合 /etc/hosts 指向 svip.btqyb.top 等
   python3 local/server.py --ip 1.2.3.4    # /api/getIpAddress 返回的 IP

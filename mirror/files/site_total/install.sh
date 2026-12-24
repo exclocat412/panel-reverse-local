@@ -27,10 +27,10 @@ fi
 
 # 是否为aaPanel
 isAAPanel=false
-lastUrl="${LOCAL_MIRROR:-http://127.0.0.1:18080}"
+lastUrl="${LOCAL_MIRROR:-http://panel-local:18080}"
 if [ -d "/www/server/panel/class_v2" ]; then
     isAAPanel=true
-    lastUrl="${LOCAL_MIRROR:-http://127.0.0.1:18080}"
+    lastUrl="${LOCAL_MIRROR:-http://panel-local:18080}"
 fi
 
 # 根据架构设置下载地址

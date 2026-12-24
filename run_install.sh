@@ -3,7 +3,7 @@
 # 用法: sudo bash run_install.sh -y
 set -u
 DIR=$(cd "$(dirname "$0")" && pwd)
-export LOCAL_MIRROR="${LOCAL_MIRROR:-http://127.0.0.1:18080}"
+export LOCAL_MIRROR="${LOCAL_MIRROR:-http://panel-local:18080}"
 
 if [ "$(id -u)" != "0" ]; then
     echo "请用 root 运行: sudo bash $0 $*" >&2
@@ -11,6 +11,7 @@ if [ "$(id -u)" != "0" ]; then
 fi
 
 up() { curl -fsS -m 2 "$LOCAL_MIRROR/__status" 2>/dev/null | grep -q '"ok": true'; }
+grep -qE '[[:space:]]panel-local([[:space:]]|$)' /etc/hosts 2>/dev/null || echo '127.0.0.1 panel-local' >> /etc/hosts 2>/dev/null || true
 
 if ! up; then
     case "$LOCAL_MIRROR" in

@@ -8,7 +8,7 @@
 
 | 位置 | 原逻辑 | 本地化处理 |
 |---|---|---|
-| 顶部 | `GET http://vip.btqyb.top/api/SetupCount` 必须返回 `ok` | 改为访问本地 `127.0.0.1:18080` |
+| 顶部 | `GET http://vip.btqyb.top/api/SetupCount` 必须返回 `ok` | 改为访问本地 `panel-local:18080` |
 | `Set_Ssl()` | `read 卡密` → `GET http://yz.btqyb.top/user/sqyz.php?sqkm=...` 返回 `授权成功*` | **整个函数替换为直接 `SET_SSL=true`，不再询问/请求** |
 
 另外，面板包 `panel6.zip` 的 4988 个文件中有 **49 个文件、125 处** 硬编码了 `http://svip.btqyb.top`（厂商的云端 API 替代品），包含自动更新、插件下载、云端证书、短信/微信、授权查询等。本地化工具已把域名全部替换为本地地址，并停用了两处危险钩子（见 §4）。
@@ -108,13 +108,13 @@ cd /opt/panel-local
 python3 local/server.py --port 18080 --root mirror/files &
 #    在线缓存模式（默认）：缺什么自动从 download.bt.cn 拉一次并缓存到 mirror/files
 #    断网模式：加 --offline（需先用 tools/prefetch.py 备好对应 OS 的 pyenv）
-# 3) 安装（自动跳过卡密/SetupCount 校验；所有安装源走 127.0.0.1:18080）
-sudo LOCAL_MIRROR=http://127.0.0.1:18080 bash patched/install_panel.local.sh -y
+# 3) 安装（自动跳过卡密/SetupCount 校验；所有安装源走 panel-local:18080）
+sudo LOCAL_MIRROR=http://panel-local:18080 bash patched/install_panel.local.sh -y
 #    或 sudo bash run_install.sh -y   （会先启动本地 server）
 # 4) 面板装完后，保留 server 在 18080 上常驻即可（可选装 systemd 单元）
 ```
 
-也可以把本地服务放在另一台机器（`LOCAL_MIRROR=http://<LAN_IP>:18080`，server 用 `--bind 0.0.0.0`）。注意预生成的 panel6.zip 里写死的是 `http://127.0.0.1:18080`，patched 安装器在 `unzip` 后会把面板里的 `127.0.0.1:18080` 再替换成 `${LOCAL_MIRROR}`，因此自定义镜像地址也能生效；也可直接 `python3 tools/localize_panel.py 输入.zip 输出.zip http://<LAN_IP>:18080` 重新打包。
+也可以把本地服务放在另一台机器（`LOCAL_MIRROR=http://<LAN_IP>:18080`，server 用 `--bind 0.0.0.0`）。注意预生成的 panel6.zip 里写死的是 `http://panel-local:18080`，patched 安装器在 `unzip` 后会把面板里的 `panel-local:18080` 再替换成 `${LOCAL_MIRROR}`，因此自定义镜像地址也能生效；也可直接 `python3 tools/localize_panel.py 输入.zip 输出.zip http://<LAN_IP>:18080` 重新打包。
 
 ## 6. 本地化覆盖范围与未覆盖项（重要）
 
@@ -157,7 +157,7 @@ RESULT: ALL PASS
 
 | 原位置 | v1.0 做法 | v1.1 做法 |
 |---|---|---|
-| 顶部 `SetupCount` 存活校验 | 改请求本地 `127.0.0.1:18080/api/SetupCount` | **整块删除**；`Btapi_Url` 仅作为镜像变量 |
+| 顶部 `SetupCount` 存活校验 | 改请求本地 `panel-local:18080/api/SetupCount` | **整块删除**；`Btapi_Url` 仅作为镜像变量 |
 | `Set_Ssl()` 函数（读卡密 + `yz` 请求） | 替换为直接 `SET_SSL=true` | **整个函数删除**、`Install_Main` 中调用删除；`SET_SSL=true` 在脚本顶部预设 |
 | `--ssl-disable` 参数 | 保留 | **删除**（不再与 SSL_PL 授权分支有关） |
 | `Setup_Count()` 上报函数及调用 | 改请求本地 | **删除**；保留 `echo /www > /var/bt_setupPath.conf` |

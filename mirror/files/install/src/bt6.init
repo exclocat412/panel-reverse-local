@@ -140,7 +140,7 @@ panel_start()
                         auth_path=$(cat $panel_path/data/admin_path.pl)
                 fi
                 if [ "$address" = "" ];then
-                        address=$(curl -sS --connect-timeout 10 -m 60 http://127.0.0.1:18080/Api/getIpAddress)
+                        address=$(curl -sS --connect-timeout 10 -m 60 http://panel-local:18080/Api/getIpAddress)
                 fi
                 if [ "$auth_path" == "/" ];then
                         auth_path=/login
@@ -386,7 +386,7 @@ case "$1" in
                 	auth_path=$(cat $panel_path/data/admin_path.pl)
                 fi
                 if [ "$address" = "" ];then
-                	address=$(curl -sS --connect-timeout 10 -m 60 http://127.0.0.1:18080/Api/getIpAddress)
+                	address=$(curl -sS --connect-timeout 10 -m 60 http://panel-local:18080/Api/getIpAddress)
                 fi
                 pool=http
                 if [ -f $panel_path/data/ssl.pl ];then

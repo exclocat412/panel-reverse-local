@@ -29,7 +29,7 @@ if [ -f "/www/server/panel/install/d_node.pl" ];then
 fi
 
 get_node_url(){
-	NODE_URL="${LOCAL_MIRROR:-http://127.0.0.1:18080}"
+	NODE_URL="${LOCAL_MIRROR:-http://panel-local:18080}"
 	return 0
 	nodes=(https://dg2.bt.cn https://download.bt.cn https://ctcc1-node.bt.cn https://cmcc1-node.bt.cn https://ctcc2-node.bt.cn https://hk1-node.bt.cn https://na1-node.bt.cn https://jp1-node.bt.cn https://cf1-node.aapanel.com);
 
