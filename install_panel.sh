@@ -8,7 +8,7 @@
 set -u
 
 KIT_DIR="${PANEL_KIT_DIR:-/opt/panel-local}"
-KIT_VERSION="${PANEL_KIT_VERSION:-v1.6}"
+KIT_VERSION="${PANEL_KIT_VERSION:-v1.7}"
 KIT_URL="${PANEL_KIT_URL:-https://github.com/exclocat412/panel-reverse-local/releases/download/${KIT_VERSION}/panel-local-kit.tar.gz}"
 PORT="${LOCAL_MIRROR_PORT:-18080}"
 LOCAL_MIRROR="${LOCAL_MIRROR:-http://127.0.0.1:${PORT}}"
@@ -57,9 +57,9 @@ if [ ! -f "$KIT_DIR/local/server.py" ]; then
     echo "[1/3] 下载本地化套件 (${KIT_VERSION}) ..."
     TMP="$(mktemp /tmp/panel-local-kit.XXXXXX.tar.gz)"
     if command -v curl >/dev/null 2>&1; then
-        curl -fL --retry 3 --connect-timeout 15 -o "$TMP" "$KIT_URL" || { echo "套件下载失败: $KIT_URL" >&2; rm -f "$TMP"; exit 1; }
+        curl -fL --retry 3 --connect-timeout 15 -o "$TMP" "$KIT_URL" || { echo "套件下载失败" >&2; rm -f "$TMP"; exit 1; }
     else
-        wget -O "$TMP" "$KIT_URL" || { echo "套件下载失败: $KIT_URL" >&2; rm -f "$TMP"; exit 1; }
+        wget -O "$TMP" "$KIT_URL" || { echo "套件下载失败" >&2; rm -f "$TMP"; exit 1; }
     fi
     echo "[2/3] 解压到 ${KIT_DIR} ..."
     mkdir -p "$KIT_DIR"
@@ -74,7 +74,7 @@ fi
 up() { curl -fsS -m 2 "$LOCAL_MIRROR/__status" 2>/dev/null | grep -q '"ok": true'; }
 
 if ! up; then
-    echo "[3/3] 启动本地镜像服务 ${LOCAL_MIRROR} ..."
+    echo "[3/3] 启动本地服务..."
     nohup python3 "$KIT_DIR/local/server.py" --port "$PORT" --root "$KIT_DIR/mirror/files" \
         >/tmp/panel_local_mirror.log 2>&1 &
     echo $! >/tmp/panel_local_mirror.pid
@@ -85,7 +85,7 @@ if ! up; then
 fi
 
 if ! up; then
-    echo "本地镜像服务启动失败，日志: /tmp/panel_local_mirror.log" >&2
+    echo "本地服务启动失败，日志: /tmp/panel_local_mirror.log" >&2
     tail -20 /tmp/panel_local_mirror.log 2>/dev/null >&2
     exit 1
 fi

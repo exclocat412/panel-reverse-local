@@ -79,10 +79,12 @@ def get_server_ip():
         except Exception:
             pass
         # 外部回显服务（只取公网 IP，不上报面板数据）
-        for url in ("https://api.ipify.org", "https://4.ipw.cn", "https://ifconfig.me/ip", "https://myip.ipip.net"):
+        for url in ("https://4.ipw.cn", "https://myip.ipip.net", "https://ip.3322.net",
+                    "https://api.ipify.org", "https://ifconfig.me/ip", "https://ipinfo.io/ip",
+                    "https://ip.sb", "https://www.cloudflare.com/cdn-cgi/trace"):
             try:
                 req = urllib.request.Request(url, headers={"User-Agent": "curl/7.81.0"})
-                with urllib.request.urlopen(req, timeout=3) as r:
+                with urllib.request.urlopen(req, timeout=2) as r:
                     text = r.read(300).decode("utf-8", "ignore")
                 m = re.search(r"\b(\d{1,3}(?:\.\d{1,3}){3})\b", text)
                 if m and _valid_ipv4(m.group(1)):

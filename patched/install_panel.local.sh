@@ -10,7 +10,6 @@ clear
 LOCAL_MIRROR="${LOCAL_MIRROR:-http://127.0.0.1:18080}"
 Btapi_Url="${LOCAL_MIRROR}"
 SET_SSL=true
-echo -e "\033[32m[本地模式] 安装源: ${LOCAL_MIRROR}\033[0m"
 # ====================================================
 
 
@@ -590,15 +589,12 @@ get_node_url(){
 
 	if [ -n "${LOCAL_MIRROR}" ]; then
 		download_Url="${LOCAL_MIRROR}"
-		echo "Download node: ${download_Url} (local mirror)"
-		echo '---------------------------------------------'
 		return
 	fi
 
 	if [ -f "/www/node.pl" ];then
 		download_Url=$(cat /www/node.pl)
-		echo "Download node: $download_Url";
-		echo '---------------------------------------------';
+				echo '---------------------------------------------';
 		return
 	fi
 	
@@ -672,8 +668,7 @@ get_node_url(){
 	rm -f $tmp_file1
 	rm -f $tmp_file2
 	download_Url=$NODE_URL
-	echo "Download node: $download_Url";
-	echo '---------------------------------------------';
+		echo '---------------------------------------------';
 }
 Remove_Package(){
 	local PackageNmae=$1

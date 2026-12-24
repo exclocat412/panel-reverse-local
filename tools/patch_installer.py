@@ -33,7 +33,6 @@ def main():
         f'LOCAL_MIRROR="${{LOCAL_MIRROR:-{LOCAL_MIRROR_DEFAULT}}}"\n'
         'Btapi_Url="${LOCAL_MIRROR}"\n'
         "SET_SSL=true\n"
-        'echo -e "\\033[32m[本地模式] 安装源: ${LOCAL_MIRROR}\\033[0m"\n'
         "# ====================================================\n"
     )
     s = s[:start] + banner + s[end:]
@@ -87,7 +86,7 @@ def main():
 
     # 5) get_node_url：保留安装 wget/curl 的依赖步骤，随后强制返回本地镜像
     old = '\n\n\tif [ -f "/www/node.pl" ];then'
-    new = '\n\n\tif [ -n "${LOCAL_MIRROR}" ]; then\n\t\tdownload_Url="${LOCAL_MIRROR}"\n\t\techo "Download node: ${download_Url} (local mirror)"\n\t\techo \'---------------------------------------------\'\n\t\treturn\n\tfi\n\n\tif [ -f "/www/node.pl" ];then'
+    new = '\n\n\tif [ -n "${LOCAL_MIRROR}" ]; then\n\t\tdownload_Url="${LOCAL_MIRROR}"\n\t\treturn\n\tfi\n\n\tif [ -f "/www/node.pl" ];then'
     assert old in s, "get_node_url anchor not found"
     s = s.replace(old, new, 1)
 
@@ -135,6 +134,10 @@ def main():
         + "\tfi\n"
     )
     s = s.replace(unzip_line, hook, 1)
+
+    # 7b) 不在终端暴露本地下载节点地址
+    s = s.replace('echo "Download node: $download_Url";\n', '')
+    s = s.replace('echo "Download node: $download_Url"\n', '')
 
     # 8) 结尾提示语：全部删掉（用户要求不显示）
     for _line in (

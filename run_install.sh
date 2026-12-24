@@ -16,7 +16,7 @@ if ! up; then
     case "$LOCAL_MIRROR" in
         http://127.0.0.1:*|http://localhost:*)
             PORT="${LOCAL_MIRROR##*:}"; PORT="${PORT%%/*}"
-            echo "[run_install] 启动本地服务 127.0.0.1:${PORT} ..."
+            echo "[run_install] 启动本地服务..."
             nohup python3 "$DIR/local/server.py" --port "$PORT" --root "$DIR/mirror/files" \
                 >/tmp/panel_local_mirror.log 2>&1 &
             echo $! >/tmp/panel_local_mirror.pid
@@ -26,11 +26,10 @@ if ! up; then
 fi
 
 if ! up; then
-    echo "[run_install] 无法连接本地镜像服务: $LOCAL_MIRROR" >&2
+    echo "[run_install] 无法连接本地服务" >&2
     echo "              查看 /tmp/panel_local_mirror.log 或手动运行 python3 $DIR/local/server.py" >&2
     exit 1
 fi
 
 # 只有显式 --offline 才让 server 全离线；默认在线缓存首次缺失的 BT 资源
-echo "[run_install] LOCAL_MIRROR=$LOCAL_MIRROR"
 exec bash "$DIR/patched/install_panel.local.sh" "$@"
