@@ -155,6 +155,12 @@ def main():
     # 8b) 静默 wget 的进度/URL 输出（这些下载都走本地镜像，不需要刷屏）
     s = re.sub(r'(?m)^(\s*)wget ', r'\1wget -q ', s)
 
+    # 8c) 自包含：即使不走 bootstrap 也确保 panel-local 解析到本机
+    _root_check = 'if [ $(whoami) != "root" ];then\n\techo "请使用root权限执行宝塔安装命令！"\n\texit 1;\nfi\n'
+    if _root_check in s and "[[:space:]]panel-local" not in s:
+        _alias = '\n# 本地镜像别名（/etc/hosts）\ngrep -qE \'[[:space:]]panel-local([[:space:]]|$)\' /etc/hosts 2>/dev/null || echo \'127.0.0.1 panel-local\' >> /etc/hosts 2>/dev/null || true\n'
+        s = s.replace(_root_check, _root_check + _alias, 1)
+
     # 9) 残留检查：授权相关一律不得存在
     for kw in ("卡密", "授权", "SetupCount", "Setup_Count", "Set_Ssl", "SSL_PL", "KMXX"):
         assert kw not in s, "residual auth keyword: " + kw

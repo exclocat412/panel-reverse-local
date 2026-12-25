@@ -294,3 +294,10 @@ sleep 1
 ```
 
 然后刷新面板重试安装插件即可。
+
+## v2.9 修复的 bug
+
+- bootstrap 之前只判断 `/opt/panel-local/local/server.py` 是否存在：已有旧套件时不会重新下载，导致新版本/插件库不生效。现改为比对 `$KIT_DIR/.kit-version` 与 `KIT_VERSION`，不一致就重新下载解压并重启旧 server。
+- 更新套件时自动停掉旧的 `local/server.py`（systemd 活跃时 `systemctl restart panel-local-mirror`），避免继续跑旧代码。
+- `patched/install_panel.local.sh` 顶部自行写入 `/etc/hosts` 的 `127.0.0.1 panel-local` 别名，即使不走 bootstrap 直接执行也能工作。
+- 之前多次“改了 server.py 但面板仍报旧错误”，根因就是以上第一条。

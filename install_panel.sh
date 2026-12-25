@@ -8,7 +8,7 @@
 set -u
 
 KIT_DIR="${PANEL_KIT_DIR:-/opt/panel-local}"
-KIT_VERSION="${PANEL_KIT_VERSION:-v2.8}"
+KIT_VERSION="${PANEL_KIT_VERSION:-v2.9}"
 KIT_URL="${PANEL_KIT_URL:-https://github.com/exclocat412/panel-reverse-local/releases/download/${KIT_VERSION}/panel-local-kit.tar.gz}"
 PORT="${LOCAL_MIRROR_PORT:-18080}"
 LOCAL_MIRROR="${LOCAL_MIRROR:-http://127.0.0.1:${PORT}}"
@@ -58,7 +58,8 @@ if ! command -v python3 >/dev/null 2>&1; then
 fi
 
 # ---------- 1. 下载并解压本地化套件 ----------
-if [ ! -f "$KIT_DIR/local/server.py" ]; then
+KIT_MARK="$KIT_DIR/.kit-version"
+if [ ! -f "$KIT_DIR/local/server.py" ] || [ "$(cat "$KIT_MARK" 2>/dev/null)" != "$KIT_VERSION" ]; then
     echo "[1/3] 下载本地化套件 (${KIT_VERSION}) ..."
     TMP="$(mktemp /tmp/panel-local-kit.XXXXXX.tar.gz)"
     if command -v curl >/dev/null 2>&1; then
@@ -71,8 +72,16 @@ if [ ! -f "$KIT_DIR/local/server.py" ]; then
     tar xzf "$TMP" -C "$KIT_DIR" --strip-components=1 || { echo "解压失败" >&2; rm -f "$TMP"; exit 1; }
     rm -f "$TMP"
     chmod +x "$KIT_DIR/run_install.sh" "$KIT_DIR/patched/install_panel.local.sh" "$KIT_DIR/local/server.py" 2>/dev/null || true
+    echo "$KIT_VERSION" > "$KIT_MARK"
+    # 套件已更新：停掉旧 server 进程（systemd 会自动拉起新代码；否则下面会重新 nohup 启动）
+    if command -v systemctl >/dev/null 2>&1 && systemctl is-active --quiet panel-local-mirror 2>/dev/null; then
+        systemctl restart panel-local-mirror 2>/dev/null || true
+    else
+        pkill -f "$KIT_DIR/local/server.py" 2>/dev/null || true
+    fi
+    sleep 0.5
 else
-    echo "[1/3] 检测到本地套件已存在: ${KIT_DIR}"
+    echo "[1/3] 检测到本地套件已是最新: ${KIT_DIR} (${KIT_VERSION})"
 fi
 
 # ---------- 2. 启动本地镜像服务 ----------

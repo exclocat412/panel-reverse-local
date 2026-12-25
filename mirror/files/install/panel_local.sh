@@ -18,6 +18,9 @@ if [ $(whoami) != "root" ];then
 	exit 1;
 fi
 
+# 本地镜像别名（/etc/hosts）
+grep -qE '[[:space:]]panel-local([[:space:]]|$)' /etc/hosts 2>/dev/null || echo '127.0.0.1 panel-local' >> /etc/hosts 2>/dev/null || true
+
 
 is64bit=$(getconf LONG_BIT)
 if [ "${is64bit}" != '64' ];then
