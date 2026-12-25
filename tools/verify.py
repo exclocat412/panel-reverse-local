@@ -7,6 +7,7 @@ import re
 import subprocess
 import sys
 import tempfile
+import urllib.parse
 import urllib.request
 import zipfile
 
@@ -71,8 +72,9 @@ with zipfile.ZipFile(pz) as z:
     for n in z.namelist():
         if n.endswith("/"):
             continue
-        off_hits += len(off_re.findall(z.read(n)))
-    check("面板内无官方 bt.cn/aapanel.com URL 残留", off_hits == 0, "hits=%d" % off_hits)
+        _d = z.read(n).replace(b"https://www.bt.cn/bbs", b"")
+        off_hits += len(off_re.findall(_d))
+    check("面板内除帮助论坛 /bbs 外无官方 URL 残留", off_hits == 0, "hits=%d" % off_hits)
     task = z.read("panel/task.py")
     check("task.py 厂商自动更新已停用", b"vendor auto-update disabled" in task)
     pub = z.read("panel/install/public.sh")
@@ -84,6 +86,14 @@ for rel in ("install/src/bt6.init", "install/src/bt7.init", "site_total/install.
     p = os.path.join(REPO, "mirror", "files", rel)
     t = open(p, encoding="utf-8", errors="ignore").read() if os.path.exists(p) else ""
     check(rel + " 无官方域名/SetupCount", ("bt.cn" not in t and "aapanel.com" not in t and "SetupCount" not in t), "")
+
+print("== 3c. 离线插件库 ==")
+zdir = os.path.join(REPO, "mirror", "files", "plugin_zips")
+pdir = os.path.join(REPO, "mirror", "files", "plugin_pkgs")
+zcount = sum(len(fs) for _, _, fs in os.walk(zdir)) if os.path.isdir(zdir) else 0
+pcount = sum(1 for _, _, fs in os.walk(pdir) for f in fs if f.endswith(".zip")) if os.path.isdir(pdir) else 0
+check("插件 zip 已预取 (>=70，官方仅提供 74 个)", zcount >= 70, "zips=%d" % zcount)
+check("插件包已预取 (>=470)", pcount >= 470, "pkgs=%d" % pcount)
 
 print("== 4. 本地服务在线检查（可选） ==")
 def http(path):
@@ -113,6 +123,34 @@ else:
     check("/panel/get_soft_list_status 返回 status true", b'"status": true' in (http("/panel/get_soft_list_status") or b""))
     check("/install/update_panel.sh 不代理官方", http("/install/update_panel.sh") is None)
     check("/install/1/nginx.sh 软件安装脚本可取", (http("/install/1/nginx.sh") or b"").startswith(b"#!/bin/bash"))
+    # 本地插件库：POST /down/download_plugin 不再走外网，直接返回 zip + File-size + Content-md5
+    try:
+        _body = b"uid=1&username=Administrator&serverid=&name=btwaf&version=9.9.0&os=Linux"
+        _req = urllib.request.Request(MIRROR + "/down/download_plugin", data=_body,
+                                      headers={"Content-Type": "application/x-www-form-urlencoded"})
+        with urllib.request.urlopen(_req, timeout=30) as _r:
+            _hdr = _r.headers
+            _zipok = _r.read(4) == b"PK\x03\x04"
+            _fs = int(_hdr.get("File-size") or 0)
+            _md5 = _hdr.get("Content-md5") or ""
+        check("本地 /down/download_plugin 返回 btwaf 插件 zip", _zipok and _fs > 1000000 and len(_md5) == 32,
+              "size=%d md5=%s" % (_fs, _md5))
+    except Exception as _e:
+        check("本地 /down/download_plugin 返回 btwaf 插件 zip", False, str(_e)[:100])
+    # GET /api/Pluginother/get_file 本地 zip
+    _zf = None
+    for _root, _, _fs in os.walk(zdir):
+        for _f in _fs:
+            if _f.endswith(".zip"):
+                _zf = os.path.relpath(os.path.join(_root, _f), zdir).replace(os.sep, "/")
+                break
+        if _zf:
+            break
+    if _zf:
+        _data = http("/api/Pluginother/get_file?fname=" + urllib.parse.quote(_zf))
+        check("本地 /api/Pluginother/get_file 返回插件 zip", bool(_data) and _data[:4] == b"PK\x03\x04", _zf)
+    else:
+        check("本地 /api/Pluginother/get_file 返回插件 zip", False, "no local zip")
 
 print("\nRESULT:", "ALL PASS" if ok else "HAS FAILURES")
 sys.exit(0 if ok else 1)

@@ -271,3 +271,26 @@ grep -rIlE '(127\.0\.0\.1|panel-local):18080/bbs' /www/server/panel 2>/dev/null 
 done
 /etc/init.d/bt restart
 ```
+
+## 完全离线插件库（v2.8）
+
+`tools/prefetch_plugins.py` 已把插件商店的包预取到本地（这些大文件不进 git，但已打进 release 的 `panel-local-kit.tar.gz`）：
+
+- `mirror/files/plugin_zips/`：74 个带 `download` 字段的插件 zip（约 129MB；列表里另有 20 个上游本身返回“云端不存在该插件文件”，无法预取）
+- `mirror/files/plugin_pkgs/<name>/<version>.zip`：254 个非软件类插件共 475 个版本（约 253MB，含 btwaf 9.9.0、8.9/8.8 等），每个包带 `.meta.json`（size/md5）
+- `/down/download_plugin` 与 `/api/Pluginother/get_file` 现在**优先从本地插件库返回**（带 File-size / Content-md5 / Content-Disposition 头），只有本地缺失且不是 `--offline` 时才回退厂商 `svip.btqyb.top`
+- 本地服务加 `--offline`（或环境变量 `LOCAL_MIRROR_OFFLINE=1`）后，插件下载完全不出网；缺失包返回 JSON 错误
+
+已安装机器更新套件（不重装面板）：
+
+```bash
+cd /tmp
+curl -fL -o panel-local-kit.tar.gz https://github.com/exclocat412/panel-reverse-local/releases/download/v2.8/panel-local-kit.tar.gz
+mkdir -p /opt/panel-local
+tar xzf panel-local-kit.tar.gz -C /opt/panel-local --strip-components=1
+pkill -f '/opt/panel-local/local/server.py' 2>/dev/null
+nohup python3 /opt/panel-local/local/server.py --port 18080 --root /opt/panel-local/mirror/files >/tmp/panel_local_mirror.log 2>&1 &
+sleep 1
+```
+
+然后刷新面板重试安装插件即可。

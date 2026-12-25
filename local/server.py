@@ -15,6 +15,7 @@ mirror/files/；缺失的 /install/... /src/... /site_total/... 文件在
   python3 local/server.py --ip 1.2.3.4    # /api/getIpAddress 返回的 IP
 """
 import argparse
+import hashlib
 import json
 import mimetypes
 import os
@@ -236,9 +237,46 @@ class Handler(BaseHTTPRequestHandler):
                 pass
             return None
 
+    # ---------- local plugin package serving ----------
+    def _serve_plugin_zip(self, path, dl_name, head_only):
+        size = os.path.getsize(path)
+        md5 = None
+        try:
+            with open(path + ".meta.json", "r", encoding="utf-8") as mf:
+                md5 = json.load(mf).get("md5")
+        except Exception:
+            pass
+        if not md5:
+            h = hashlib.md5()
+            with open(path, "rb") as f:
+                for b in iter(lambda: f.read(1 << 20), b""):
+                    h.update(b)
+            md5 = h.hexdigest()
+        self.send_response(200)
+        self.send_header("Content-Type", "application/octet-stream")
+        self.send_header("Content-Disposition", 'attachment; filename="%s"' % dl_name.replace('"', ""))
+        self.send_header("Content-Length", str(size))
+        self.send_header("File-size", str(size))
+        self.send_header("Content-md5", md5)
+        self.send_header("Connection", "close")
+        self.end_headers()
+        if head_only:
+            return
+        try:
+            with open(path, "rb") as f:
+                while True:
+                    chunk = f.read(256 * 1024)
+                    if not chunk:
+                        break
+                    self.wfile.write(chunk)
+        except (BrokenPipeError, ConnectionResetError):
+            pass
+
     # ---------- vendor download proxy (for plugin store installs) ----------
     def _proxy_vendor(self, raw, body, head_only):
         """只代理下载类接口（插件 zip / 部署包列表）到原厂商服务器；不代理任何上报或动态代码接口。"""
+        if CONF["offline"]:
+            return False
         url = VENDOR_UPSTREAM.rstrip("/") + raw
         method = "POST" if (body or self.command == "POST") else "GET"
         headers = {}
@@ -369,12 +407,36 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(404, "not in local mirror (offline or upstream unavailable): " + path,
                               head_only=head_only)
 
-        # ---- 插件商店下载（原厂商 svip 域名）代理，让软件/插件安装包可下载 ----
+        # ---- 插件商店下载：本地插件库优先，缺失时才回退原厂商代理 ----
         if low in ("/api/pluginother/get_file", "/down/download_plugin",
                    "/down/download_plugin_main", "/api/panel/get_deplist"):
+            local_zip = None
+            dl_name = "plugin.zip"
+            if low == "/api/pluginother/get_file":
+                fname = urllib.parse.parse_qs(urllib.parse.urlsplit(raw).query).get("fname", [""])[0]
+                if fname:
+                    base = os.path.join(CONF["root"], "plugin_zips")
+                    cand = os.path.normpath(os.path.join(base, fname.lstrip("/")))
+                    if cand.startswith(base + os.sep) and os.path.isfile(cand):
+                        local_zip = cand
+                        dl_name = os.path.basename(cand)
+            elif low in ("/down/download_plugin", "/down/download_plugin_main"):
+                try:
+                    form = urllib.parse.parse_qs(body.decode("utf-8", "ignore"), keep_blank_values=True)
+                    pname = (form.get("name") or [""])[0]
+                    pver = (form.get("version") or [""])[0]
+                except Exception:
+                    pname, pver = "", ""
+                if pname and pver and not any(x in pname + pver for x in ("/", "\\", "..")):
+                    cand = os.path.join(CONF["root"], "plugin_pkgs", pname, pver + ".zip")
+                    if os.path.isfile(cand):
+                        local_zip = cand
+                        dl_name = pname + ".zip"
+            if local_zip:
+                return self._serve_plugin_zip(local_zip, dl_name, head_only)
             if self._proxy_vendor(raw, body, head_only):
                 return
-            return self._json({"status": False, "msg": "vendor download endpoint unavailable"}, head_only)
+            return self._json({"status": False, "msg": "plugin package not found in local library"}, head_only)
 
         # ---- 其余云端 API：返回安全的本地空桩 ----
         if low.startswith(("/api/", "/newapi/", "/auth/", "/v2/", "/system/", "/bt_cert")):

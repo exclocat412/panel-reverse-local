@@ -2,3 +2,6 @@
 __pycache__/
 *.pyc
 *.part
+
+mirror/files/plugin_zips/
+mirror/files/plugin_pkgs/
