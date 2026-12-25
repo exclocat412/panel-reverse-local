@@ -75,3 +75,21 @@ curl -sS -o /tmp/official_panel6.zip https://download.bt.cn/install/src/panel6.z
 sha256sum /tmp/official_panel6.zip   # b61921bc9ae4a3fe98d4f6f38b42f7667292fb71bc8827e6129a6486a0434ad5
 python3 tools/verify.py              # 全部 PASS
 ```
+
+## 2026-12-26 复核：与宝塔官方通信检查（v3.0）
+
+### 核心面板/安装器
+- 已本地化面板 zip 中官方 `bt.cn/aapanel.com/aapanel.top` **URL 共 341 处，全部是 `https://www.bt.cn/bbs` 论坛/帮助超链接**（用户要求保留官方地址；仅点击触发，不是自动上报/请求）；其余官方 API/下载 URL 残留 0，`svip/vip/yz.btqyb.top` 残留 0。
+- `data/node.json`、`config/node.json` 的所有官方节点地址/IP 已改为 `panel-local:18080`；`config/api_node.json` 的节点 IP 全部清空。
+- `tools.py`、`upgrade_panel_optimized.py`、`upgrade_py313.sh`、`upgrade_py313_bundle.sh` 的 `ping6 download.bt.cn` 已改为 `ping panel-local`；`BTPanel/__init__.py` 的终端快捷命令 `ping www.bt.cn` 改为 `ping panel-local`。
+- 面板核心代码仍保留若干写 `/etc/hosts` 的辅助函数（绑定/清理 www/api.bt.cn）以及节点域名比较列，这些函数本身不发网络请求；由于所有 URL 已指向 panel-local 且节点配置已本地化，不会触发官方 HTTP 上报。
+- 安装器/引导脚本对外只访问 GitHub（下载套件）和本机 `panel-local:18080`；面板安装资源由本地 server 按需从 `https://download.bt.cn` 拉取并缓存（CDN 下载，不是上报）。加 `LOCAL_MIRROR_OFFLINE=1` 或 `--offline` 后不再回源；未缓存的包会 404。
+- `local/server.py` 默认自动探测公网 IP 会访问第三方回显服务（4.ipw.cn/myip.ipip.net/ipify 等），不属于宝塔官方；可用 `--ip <公网IP>` 或 `LOCAL_MIRROR_IP` 避免。
+
+### 尚未切断的官方触点（插件包层面）
+- 离线插件库 549 个 zip 中，467 个含非 `/bbs` 的官方域名引用（共 1621 处），其中 344 个含 `api.bt.cn`/`www.bt.cn/api`/`download.bt.cn`/`w-check.bt.cn`/`mts.bt.cn` 等 API/下载类引用。
+- 例：`btwaf 9.9.0` 内 `btwaf_main.py` 会向 `https://api.bt.cn/bt_waf/submit_waf_block_logs` 提交 WAF 拦截日志、请求 `get_malicious_ip`、`checkWebShell.php`、`get_ip_info`、`get_geo2ip` 等；`total` 插件安装脚本从 `download.bt.cn` 下载 Lua 库，并请求 `www.bt.cn/api/panel/get_ip_info`。
+- 这些是原厂商插件包内容，为免破坏插件 MD5/功能未改动；如果要求“任何插件都零官方通信”，需要把这 467 个插件包内官方 URL 批量改写为 `http://panel-local:18080` 并同步更新 `panel_plugin_list.json` 的 md5/size 与 `.meta.json`，或在系统防火墙/hosts 层阻断 `*.bt.cn`（会同时影响官方论坛链接与插件云功能）。
+
+### 其它非官方外联（正常功能/系统级）
+- 系统 apt/yum 源、PyPI、npm 镜像、Let's Encrypt/云 DNS API（申请证书）、`ifconfig.me`、`scanner.baidu.com`、`download.veinmind.tech` 等。

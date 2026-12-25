@@ -106,6 +106,17 @@ def main():
             # 3a) 帮助/论坛链接保持宝塔官方地址（不显示本地镜像地址）
             if b"http://panel-local:18080/bbs" in data:
                 data = data.replace(b"http://panel-local:18080/bbs", b"https://www.bt.cn/bbs")
+            # 3b) 官方节点列表/节点 IP 全部改本地，避免节点探测 ping/请求到宝塔节点
+            if item.filename in ("panel/data/node.json", "panel/config/node.json"):
+                data = re.sub(rb'"address":\s*"[^"]*"', b'"address": "panel-local"', data)
+                data = re.sub(rb'"port":\s*"[^"]*"', b'"port": "18080"', data)
+            if item.filename == "panel/config/api_node.json":
+                data = re.sub(rb'"node_ip"\s*:\s*"[^"]*"', b'"node_ip":""', data)
+            # 3c) 命令行/脚本里的裸官方主机 ping 改为本地别名
+            if b"ping6 -c 2 -W 2 download.bt.cn" in data:
+                data = data.replace(b"ping6 -c 2 -W 2 download.bt.cn", b"ping6 -c 2 -W 2 panel-local")
+            if b"ping www.bt.cn -c 100" in data:
+                data = data.replace(b"ping www.bt.cn -c 100", b"ping panel-local -c 4")
             # 3b) public.py 里用裸主机名动态拼 URL 的入口也强制指向本地
             if item.filename == "panel/class/public.py":
                 anchor = b"def read_node_host():\n    default_map = {"

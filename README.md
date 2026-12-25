@@ -301,3 +301,9 @@ sleep 1
 - 更新套件时自动停掉旧的 `local/server.py`（systemd 活跃时 `systemctl restart panel-local-mirror`），避免继续跑旧代码。
 - `patched/install_panel.local.sh` 顶部自行写入 `/etc/hosts` 的 `127.0.0.1 panel-local` 别名，即使不走 bootstrap 直接执行也能工作。
 - 之前多次“改了 server.py 但面板仍报旧错误”，根因就是以上第一条。
+
+## v3.0 官方通信复核
+
+- 面板官方节点配置 `data/node.json`、`config/node.json`、`config/api_node.json` 全部本地化/清空官方 IP。
+- 所有 `ping6 download.bt.cn`、`ping www.bt.cn` 已改为 `ping panel-local`。
+- 面板内官方 URL 只剩 `https://www.bt.cn/bbs` 帮助链接；插件包本身仍可能请求官方 API（未改动，详见 AUDIT.md 2026-12-26 复核）。
