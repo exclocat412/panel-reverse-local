@@ -95,6 +95,10 @@ pcount = sum(1 for _, _, fs in os.walk(pdir) for f in fs if f.endswith(".zip")) 
 check("插件 zip 已预取 (>=70，官方仅提供 74 个)", zcount >= 70, "zips=%d" % zcount)
 check("插件包已预取 (>=470)", pcount >= 470, "pkgs=%d" % pcount)
 
+print("== 3d. 运行时零厂商回退 ==")
+_srv = open(os.path.join(REPO, "local", "server.py"), encoding="utf-8").read()
+check("server.py 无 svip/vendor fallback 代码", ("svip.btqyb.top" not in _srv and "VENDOR_UPSTREAM" not in _srv and "_proxy_vendor" not in _srv))
+
 print("== 4. 本地服务在线检查（可选） ==")
 def http(path):
     try:
@@ -137,6 +141,15 @@ else:
               "size=%d md5=%s" % (_fs, _md5))
     except Exception as _e:
         check("本地 /down/download_plugin 返回 btwaf 插件 zip", False, str(_e)[:100])
+    try:
+        _mb = b"uid=1&username=Administrator&serverid=&name=no_such_plugin_xyz&version=0.0&os=Linux"
+        _mr = urllib.request.Request(MIRROR + "/down/download_plugin", data=_mb,
+                                     headers={"Content-Type": "application/x-www-form-urlencoded"})
+        with urllib.request.urlopen(_mr, timeout=10) as _r:
+            _mj = _json.loads(_r.read() or b"{}")
+        check("本地库缺失时不回退厂商（返回本地 JSON 错误）", _mj.get("status") is False and "local library" in (_mj.get("msg") or ""), str(_mj)[:100])
+    except Exception as _e:
+        check("本地库缺失时不回退厂商（返回本地 JSON 错误）", False, str(_e)[:100])
     # GET /api/Pluginother/get_file 本地 zip
     _zf = None
     for _root, _, _fs in os.walk(zdir):

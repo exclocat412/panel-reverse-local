@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-server.py — 本地镜像 + 面板 API 兼容服务（替代 vip/yz/svip.btqyb.top 以及 BT 下载节点）
+server.py — 本地镜像 + 面板 API 兼容服务（全本地插件库；不连厂商/官方上报接口）
 安装器已删除全部授权/卡密校验：本服务不再提供 SetupCount、卡密等授权接口，只做镜像与兼容桩。
 
 监听默认 panel-local:18080。所有厂商 API 都返回本地固定值；静态文件来自
@@ -11,7 +11,7 @@ mirror/files/；缺失的 /install/... /src/... /site_total/... 文件在
 用法:
   python3 local/server.py                 # panel-local:18080，在线缓存模式
   python3 local/server.py --offline       # 不访问外网（缺文件直接 404）
-  python3 local/server.py --port 80       # 配合 /etc/hosts 指向 svip.btqyb.top 等
+  python3 local/server.py --port 80       # 配合 /etc/hosts 指向 panel-local 等
   python3 local/server.py --ip 1.2.3.4    # /api/getIpAddress 返回的 IP
 """
 import argparse
@@ -34,7 +34,6 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(HERE)
 DEFAULT_ROOT = os.path.join(REPO, "mirror", "files")
 UPSTREAM_DEFAULT = "https://download.bt.cn"
-VENDOR_UPSTREAM = os.environ.get("LOCAL_VENDOR_UPSTREAM", "http://svip.btqyb.top")
 OFFICIAL_RE = re.compile(rb"https?://(?:[A-Za-z0-9-]+\.)*(?:bt\.cn|aapanel\.com|aapanel\.top)(?::\d+)?")
 SCRIPT_LOCAL = b"http://panel-local:18080"
 
@@ -272,49 +271,6 @@ class Handler(BaseHTTPRequestHandler):
         except (BrokenPipeError, ConnectionResetError):
             pass
 
-    # ---------- vendor download proxy (for plugin store installs) ----------
-    def _proxy_vendor(self, raw, body, head_only):
-        """只代理下载类接口（插件 zip / 部署包列表）到原厂商服务器；不代理任何上报或动态代码接口。"""
-        if CONF["offline"]:
-            return False
-        url = VENDOR_UPSTREAM.rstrip("/") + raw
-        method = "POST" if (body or self.command == "POST") else "GET"
-        headers = {}
-        if self.headers.get("User-Agent"):
-            headers["User-Agent"] = self.headers.get("User-Agent")
-        headers["Accept"] = "*/*"
-        if body:
-            headers["Content-Type"] = self.headers.get("Content-Type", "application/x-www-form-urlencoded")
-        req = urllib.request.Request(url, data=body if body else None, headers=headers, method=method)
-        try:
-            resp = urllib.request.urlopen(req, timeout=180)
-        except Exception as e:
-            self.log_message("vendor proxy failed %s: %s", raw, e)
-            return False
-        try:
-            self.send_response(resp.getcode())
-            for h in ("Content-Type", "Content-Length", "Content-Disposition", "File-size", "Content-md5", "Cache-Control"):
-                v = resp.headers.get(h)
-                if v:
-                    self.send_header(h, v)
-            self.send_header("Connection", "close")
-            self.end_headers()
-            if not head_only:
-                while True:
-                    chunk = resp.read(256 * 1024)
-                    if not chunk:
-                        break
-                    try:
-                        self.wfile.write(chunk)
-                    except (BrokenPipeError, ConnectionResetError):
-                        break
-            return True
-        finally:
-            try:
-                resp.close()
-            except Exception:
-                pass
-
     # ---------- routing ----------
     def _route(self, head_only, body=b""):
         raw = self.path
@@ -407,7 +363,7 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(404, "not in local mirror (offline or upstream unavailable): " + path,
                               head_only=head_only)
 
-        # ---- 插件商店下载：本地插件库优先，缺失时才回退原厂商代理 ----
+        # ---- 插件商店下载：只读本地插件库，缺失也绝不回退厂商/官方 ----
         if low in ("/api/pluginother/get_file", "/down/download_plugin",
                    "/down/download_plugin_main", "/api/panel/get_deplist"):
             local_zip = None
@@ -434,8 +390,7 @@ class Handler(BaseHTTPRequestHandler):
                         dl_name = pname + ".zip"
             if local_zip:
                 return self._serve_plugin_zip(local_zip, dl_name, head_only)
-            if self._proxy_vendor(raw, body, head_only):
-                return
+            # 只读本地离线插件库：缺失也不回退厂商/官方，避免任何运行时外联
             return self._json({"status": False, "msg": "plugin package not found in local library"}, head_only)
 
         # ---- 其余云端 API：返回安全的本地空桩 ----

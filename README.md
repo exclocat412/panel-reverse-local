@@ -307,3 +307,9 @@ sleep 1
 - 面板官方节点配置 `data/node.json`、`config/node.json`、`config/api_node.json` 全部本地化/清空官方 IP。
 - 所有 `ping6 download.bt.cn`、`ping www.bt.cn` 已改为 `ping panel-local`。
 - 面板内官方 URL 只剩 `https://www.bt.cn/bbs` 帮助链接；插件包本身仍可能请求官方 API（未改动，详见 AUDIT.md 2026-12-26 复核）。
+
+## v3.1 运行时彻底移除厂商回退
+
+- `local/server.py` 已删除 `VENDOR_UPSTREAM` 与 `_proxy_vendor`：插件下载接口 `/down/download_plugin`、`/down/download_plugin_main`、`/api/Pluginother/get_file`、`/api/panel/get_deplist` **只读本地插件库**，缺失时返回 `{"status":false,"msg":"plugin package not found in local library"}`，不会访问 `svip.btqyb.top`。
+- `tools/prefetch_plugins.py` 仍保留厂商上游，仅在构建离线插件库时手动执行，运行时完全不用。
+- `tools/verify.py` 新增检查：server.py 无厂商回退代码；缺失插件请求只返回本地 JSON 错误。

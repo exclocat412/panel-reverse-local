@@ -93,3 +93,7 @@ python3 tools/verify.py              # 全部 PASS
 
 ### 其它非官方外联（正常功能/系统级）
 - 系统 apt/yum 源、PyPI、npm 镜像、Let's Encrypt/云 DNS API（申请证书）、`ifconfig.me`、`scanner.baidu.com`、`download.veinmind.tech` 等。
+
+### v3.1 补充：移除厂商运行时回退
+- `local/server.py` 已删除 `VENDOR_UPSTREAM` / `_proxy_vendor`，所有插件下载接口仅读本地 `plugin_zips` / `plugin_pkgs`，本地缺失直接返回本地 JSON 错误，不再请求 `svip.btqyb.top`。
+- 厂商上游现仅存在于离线库构建脚本 `tools/prefetch_plugins.py`（手动运行，不参与面板运行）。
